@@ -37,3 +37,16 @@ describe("backup covers", () => {
     expect(pickCover(docs, "Emma", false)).toBeNull();
   });
 });
+
+describe("card titles", () => {
+  it("drops the subtitle and cuts long titles at a word", async () => {
+    const { cardTitle } = await import("@/lib/sources/card");
+    expect(cardTitle("Rewriting Maimonides: Early Modern to Contemporary")).toBe("Rewriting Maimonides");
+    expect(cardTitle("Emma: A Novel")).toBe("Emma: A Novel"); // a main title that short says too little
+    expect(cardTitle("Pride and Prejudice")).toBe("Pride and Prejudice");
+    const long = cardTitle("Clinical, morphological, and experimental studies of laminitis in horses and ponies across several breeds and decades");
+    expect(long.length).toBeLessThanOrEqual(71);
+    expect(long.endsWith("…")).toBe(true);
+    expect(long).not.toMatch(/\s…$/);
+  });
+});

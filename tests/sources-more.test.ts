@@ -95,3 +95,11 @@ describe("JATS full text", () => {
     ]);
   });
 });
+
+describe("Europe PMC titles", () => {
+  it("drops markup, escaped or not", async () => {
+    const { plainTitle } = await import("@/lib/sources/europepmc");
+    expect(plainTitle("From bench to farm: leveraging &lt;i&gt;Drosophila&lt;/i&gt; as a model.")).toBe("From bench to farm: leveraging Drosophila as a model");
+    expect(plainTitle("<i>E. coli</i> &amp; friends")).toBe("E. coli & friends");
+  });
+});

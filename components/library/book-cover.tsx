@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { coverSource } from "@/lib/sources/covers";
 import { cn } from "@/lib/utils";
+import { CoverArt } from "./cover-art";
 
 /**
- * Cover image over a calm typographic stand-in, which shows while the image
+ * Cover image over a drawn cover (CoverArt), which shows while the image
  * loads and stays when there's none. When the source's image fails, the
  * backup (an Open Library cover) is tried next. Open-library images come
  * through /api/img, cached near the reader (coverSource).
@@ -17,6 +18,9 @@ export function BookCover({
   className,
   sizes = "small",
   priority = false,
+  kind,
+  byline,
+  label,
 }: {
   title: string;
   coverUrl: string | null;
@@ -26,6 +30,10 @@ export function BookCover({
   sizes?: "small" | "large";
   /** On screen when the page opens: load it first instead of lazily. */
   priority?: boolean;
+  /** For the drawn cover shown while loading or when there's no picture. */
+  kind?: "book" | "paper";
+  byline?: string;
+  label?: string;
 }) {
   const urls = [coverSource(coverUrl), backupUrl && (sizes === "large" ? `${backupUrl}&size=L` : backupUrl)].filter((u): u is string => Boolean(u));
   const [tried, setTried] = useState(0);
@@ -41,10 +49,8 @@ export function BookCover({
   }, []);
   return (
     <div className={cn("relative aspect-[3/4] overflow-hidden rounded-lg bg-muted shadow-sm ring-1 ring-foreground/5", className)}>
-      <div aria-hidden={Boolean(src && loaded)} className="flex size-full items-end bg-gradient-to-br from-secondary to-accent p-3">
-        <p dir="auto" className={cn("line-clamp-4 font-serif leading-snug font-semibold text-foreground/80", sizes === "large" ? "text-lg" : "text-sm")}>
-          {title}
-        </p>
+      <div aria-hidden={Boolean(src && loaded)} className="size-full">
+        <CoverArt title={title} kind={kind} byline={byline} label={label} large={sizes === "large"} />
       </div>
       {src && (
         // eslint-disable-next-line @next/next/no-img-element -- storage links and open-library images, cached by /api/img

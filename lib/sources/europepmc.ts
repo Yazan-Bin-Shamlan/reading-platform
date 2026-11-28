@@ -50,6 +50,19 @@ export const epmcItemUrl = (pmcid: string) =>
 
 export const epmcTextUrl = (pmcid: string) => `${REST}/${encodeURIComponent(pmcid)}/fullTextXML`;
 
+/** Titles come with markup, sometimes escaped ("&lt;i&gt;Drosophila&lt;/i&gt;"): plain text. */
+export const plainTitle = (title: string) =>
+  title
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\.$/, "");
+
 export function fromEpmc(r: EpmcResult): CatalogRecord | null {
   const license = normalizeLicense(r.license);
   if (!license || !r.pmcid || r.isOpenAccess !== "Y" || r.inEPMC !== "Y" || !r.title) return null;
@@ -63,7 +76,7 @@ export function fromEpmc(r: EpmcResult): CatalogRecord | null {
     source: "europepmc",
     sourceId: r.pmcid,
     type: "paper",
-    title: r.title.replace(/<[^>]+>/g, "").replace(/\.$/, ""),
+    title: plainTitle(r.title),
     altTitle: null,
     authors: authors.slice(0, 12),
     language: "en",

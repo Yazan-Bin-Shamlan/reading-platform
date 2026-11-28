@@ -58,7 +58,14 @@ export default async function ExploreItemPage({ params }: PageProps<"/[locale]/e
         {t("title")}
       </Link>
       <div className="flex flex-col gap-6 sm:flex-row sm:gap-8">
-        <BookCover title={record.title} coverUrl={record.coverUrl} backupUrl={backupCoverUrl(record)} sizes="large" className="w-40 shrink-0 self-start sm:w-48" />
+        <BookCover
+          title={record.title}
+          coverUrl={record.coverUrl}
+          backupUrl={backupCoverUrl(record)}
+          kind={record.type === "paper" ? "paper" : "book"}
+          byline={[joinNames(record.authors.slice(0, 2)), record.year].filter(Boolean).join(" · ")}
+          label={t(`sources.${record.source}`)}
+          sizes="large" className="w-40 shrink-0 self-start sm:w-48" />
         <div className="flex min-w-0 flex-col gap-3">
           <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
             {[typeLabel, t(`languages.${record.language}`), record.year].filter(Boolean).join(" · ")}

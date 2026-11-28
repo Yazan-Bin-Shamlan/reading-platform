@@ -38,7 +38,15 @@ export function ItemCard({ item, layout = "grid", priority = false }: { item: Ex
       )}
     >
       <div className="relative">
-        <BookCover title={item.title} coverUrl={item.coverUrl} backupUrl={item.backupUrl} priority={priority} className="transition-transform group-hover:-translate-y-0.5" />
+        <BookCover
+          title={item.title}
+          coverUrl={item.coverUrl}
+          backupUrl={item.backupUrl}
+          priority={priority}
+          kind={item.type === "paper" ? "paper" : "book"}
+          byline={meta}
+          label={t(`sources.${item.source}`)}
+          className="transition-transform group-hover:-translate-y-0.5" />
         {item.docId && (
           <span className="absolute end-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-[0.7rem] font-medium shadow-sm">
             <Check aria-hidden className="size-3 text-brand" />

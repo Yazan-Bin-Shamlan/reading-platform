@@ -157,6 +157,8 @@ export function LibraryView({ docs }: { docs: LibraryDoc[] }) {
                   title={d.title}
                   coverUrl={d.coverUrl}
                   backupUrl={d.backupCoverUrl}
+                  kind={d.type === "paper" ? "paper" : "book"}
+                  byline={joinNames(d.authors.slice(0, 2))}
                   className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md"
                 />
                 <p className="mt-3 line-clamp-2 text-sm leading-snug font-medium">
