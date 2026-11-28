@@ -46,7 +46,8 @@ npm install
 4. Open **Authentication → URL Configuration**:
    - **Site URL**: `http://localhost:3000` for now. Change it to your production URL later.
    - **Redirect URLs**: add `http://localhost:3000/api/auth/callback`, and later `https://YOUR-DOMAIN/api/auth/callback`.
-5. *(Optional)* Turn on Google sign-in. Enable it under **Authentication → Sign In / Providers → Google** with a Google OAuth client, then set `NEXT_PUBLIC_AUTH_GOOGLE=true`.
+5. *(Optional)* Turn on Google sign-in. In Google Cloud → **Google Auth Platform**: create a **Web application** client with your site as a JavaScript origin and `https://YOUR-PROJECT-REF.supabase.co/auth/v1/callback` as the redirect URI. Under **Branding**, add the home page, `/en/privacy` and `/en/terms` links, then **Audience → Publish app** (name and email only, so no Google review is needed). Enable it in Supabase under **Authentication → Sign In / Providers → Google** with the client ID and secret, then set `NEXT_PUBLIC_AUTH_GOOGLE=true` and redeploy (it's read at build time).
+   - Supabase's built-in mail sends only 2 sign-in emails an hour, and only to members of your Supabase team; Google sign-in avoids that. For email sign-in for everyone, set up custom SMTP (it needs a domain you own).
 
 ### 3. Create the tables
 
