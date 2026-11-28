@@ -9,8 +9,7 @@
   --hl-search: rgb(251 146 60 / 0.32);
   --hl-search-current: rgb(249 115 22 / 0.65);
 }
-.dark,
-.black {
+.dark {
   --hl-yellow: rgb(250 204 21 / 0.3);
   --hl-green: rgb(74 222 128 / 0.26);
   --hl-blue: rgb(96 165 250 / 0.3);
@@ -36,8 +35,7 @@
   --as-person: oklch(0.62 0.13 60);
   --as-other: oklch(0.55 0.12 300);
 }
-.dark,
-.black {
+.dark {
   --as-word: oklch(0.75 0.09 200);
   --as-person: oklch(0.8 0.12 75);
   --as-other: oklch(0.75 0.1 300);

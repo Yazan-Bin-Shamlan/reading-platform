@@ -6,7 +6,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { Button } from "@/components/ui/button";
 import { isDarkTheme } from "@/lib/preferences/themes";
 
-/** One tap switches between light and dark (sepia and black stay in the reader's display settings). */
+/** One tap switches between light and dark. */
 export function ThemeMenu() {
   const t = useTranslations("theme");
   const { resolvedTheme, setTheme } = useTheme();

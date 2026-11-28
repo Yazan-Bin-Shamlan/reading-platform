@@ -21,8 +21,13 @@ function run(cookie: string, prefersDark = false) {
 
 describe("theme script", () => {
   it("applies the saved theme", () => {
-    expect(run("theme=sepia")).toEqual({ classes: ["sepia"], choice: "sepia", scheme: "light" });
-    expect(run("a=1; theme=black")).toEqual({ classes: ["black"], choice: "black", scheme: "dark" });
+    expect(run("theme=dark")).toEqual({ classes: ["dark"], choice: "dark", scheme: "dark" });
+    expect(run("a=1; theme=light", true)).toEqual({ classes: ["light"], choice: "light", scheme: "light" });
+  });
+
+  it("maps the retired sepia and black themes to light and dark", () => {
+    expect(run("theme=sepia")).toEqual({ classes: ["light"], choice: "light", scheme: "light" });
+    expect(run("theme=black")).toEqual({ classes: ["dark"], choice: "dark", scheme: "dark" });
   });
 
   it("follows the system when nothing is saved", () => {

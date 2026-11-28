@@ -7,7 +7,6 @@ import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { resolvedTheme } = useTheme()
-  // Our sepia/black themes map onto Sonner's light/dark.
   const theme = isDarkTheme(resolvedTheme) ? "dark" : "light"
 
   return (

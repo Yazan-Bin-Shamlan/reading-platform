@@ -14,9 +14,7 @@ import { cn } from "@/lib/utils";
 
 const themeSwatch: Record<Theme, string> = {
   light: "bg-[oklch(0.985_0.004_85)] text-[oklch(0.2_0_0)]",
-  sepia: "bg-[oklch(0.94_0.028_82)] text-[oklch(0.3_0.03_60)]",
   dark: "bg-[oklch(0.2_0.006_260)] text-[oklch(0.9_0_0)]",
-  black: "bg-black text-[oklch(0.85_0_0)]",
 };
 
 export const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -93,7 +91,7 @@ export function ReaderSettings({
       </Tooltip>
       <PopoverContent align="end" className="flex w-80 flex-col gap-5 p-4">
         <Row label={tTheme("label")}>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {themes.map((name) => (
               <button
                 key={name}

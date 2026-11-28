@@ -3,10 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useTheme } from "@/hooks/use-theme";
 import { cn } from "@/lib/utils";
-import type { Theme } from "@/lib/preferences/themes";
-
-/** Settings offers light and dark; sepia and black stay in the reader's display settings. */
-const choices: Theme[] = ["light", "dark"];
+import { themes } from "@/lib/preferences/themes";
 
 /** Visual swatches for the themes (Settings page). */
 export function ThemePicker() {
@@ -15,7 +12,7 @@ export function ThemePicker() {
 
   return (
     <div role="radiogroup" aria-label={t("label")} className="grid max-w-sm grid-cols-2 gap-3">
-      {choices.map((name) => {
+      {themes.map((name) => {
         const selected = resolvedTheme === name;
         return (
           <button

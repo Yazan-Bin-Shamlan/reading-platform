@@ -2,8 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Dark-style components apply in both the Dark and True Black themes. */
-@custom-variant dark (&:is(.dark *, .black *));
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
@@ -56,7 +55,7 @@
 }
 
 /*
- * Four themes: light (default), sepia, dark, black (OLED).
+ * Two themes: light (default) and dark.
  * One accent ("brand", a calm ink teal); everything else is warm neutral.
  */
 :root,
@@ -99,38 +98,6 @@
   --mark-other: oklch(0.55 0.1 320);
 }
 
-.sepia {
-  --background: oklch(0.94 0.028 82);
-  --foreground: oklch(0.3 0.035 60);
-  --card: oklch(0.955 0.024 82);
-  --card-foreground: oklch(0.3 0.035 60);
-  --popover: oklch(0.96 0.022 82);
-  --popover-foreground: oklch(0.3 0.035 60);
-  --brand: oklch(0.47 0.07 200);
-  --primary: oklch(0.33 0.04 60);
-  --primary-foreground: oklch(0.95 0.025 82);
-  --secondary: oklch(0.91 0.03 80);
-  --secondary-foreground: oklch(0.33 0.04 60);
-  --muted: oklch(0.91 0.03 80);
-  --muted-foreground: oklch(0.47 0.035 60);
-  --accent: oklch(0.9 0.034 80);
-  --accent-foreground: oklch(0.33 0.04 60);
-  --destructive: oklch(0.52 0.18 30);
-  --border: oklch(0.86 0.035 80);
-  --input: oklch(0.85 0.035 80);
-  --ring: oklch(0.47 0.07 200);
-  --sidebar: oklch(0.93 0.03 82);
-  --sidebar-foreground: oklch(0.3 0.035 60);
-  --sidebar-primary: oklch(0.33 0.04 60);
-  --sidebar-primary-foreground: oklch(0.95 0.025 82);
-  --sidebar-accent: oklch(0.9 0.034 80);
-  --sidebar-accent-foreground: oklch(0.33 0.04 60);
-  --sidebar-border: oklch(0.86 0.035 80);
-  --sidebar-ring: oklch(0.47 0.07 200);
-  --mark-word: oklch(0.5 0.08 200);
-  --mark-person: oklch(0.55 0.12 55);
-  --mark-other: oklch(0.5 0.1 330);
-}
 
 .dark {
   --background: oklch(0.2 0.006 260);
@@ -165,38 +132,6 @@
   --mark-other: oklch(0.74 0.1 320);
 }
 
-.black {
-  --background: oklch(0 0 0);
-  --foreground: oklch(0.82 0.004 85);
-  --card: oklch(0.13 0 0);
-  --card-foreground: oklch(0.82 0.004 85);
-  --popover: oklch(0.16 0 0);
-  --popover-foreground: oklch(0.85 0.004 85);
-  --brand: oklch(0.7 0.08 195);
-  --primary: oklch(0.85 0.004 85);
-  --primary-foreground: oklch(0 0 0);
-  --secondary: oklch(0.17 0 0);
-  --secondary-foreground: oklch(0.82 0.004 85);
-  --muted: oklch(0.17 0 0);
-  --muted-foreground: oklch(0.63 0.004 85);
-  --accent: oklch(0.19 0 0);
-  --accent-foreground: oklch(0.85 0.004 85);
-  --destructive: oklch(0.65 0.17 22);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.7 0.08 195);
-  --sidebar: oklch(0.06 0 0);
-  --sidebar-foreground: oklch(0.82 0.004 85);
-  --sidebar-primary: oklch(0.7 0.08 195);
-  --sidebar-primary-foreground: oklch(0 0 0);
-  --sidebar-accent: oklch(0.19 0 0);
-  --sidebar-accent-foreground: oklch(0.85 0.004 85);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.7 0.08 195);
-  --mark-word: oklch(0.7 0.08 195);
-  --mark-person: oklch(0.75 0.11 70);
-  --mark-other: oklch(0.7 0.1 320);
-}
 
 @layer base {
   * {

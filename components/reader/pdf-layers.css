@@ -173,23 +173,10 @@
   --paper: #ffffff;
   background: var(--paper);
 }
-.sepia .pdf-page {
-  --paper: var(--card);
-}
-/* Sepia: blend the white page into the warm paper color. */
-.sepia .pdf-canvas {
-  mix-blend-mode: multiply;
-}
-/* Dark themes: invert the page so text is light on dark (images invert too). */
+/* Dark theme: invert the page so text is light on dark (images invert too). */
 .dark .pdf-page {
   --paper: #1f1f1f;
 }
 .dark .pdf-canvas {
   filter: invert(0.88) hue-rotate(180deg);
-}
-.black .pdf-page {
-  --paper: #000000;
-}
-.black .pdf-canvas {
-  filter: invert(1) hue-rotate(180deg) brightness(0.85);
 }

@@ -182,9 +182,7 @@
   "theme": {
     "label": "Theme",
     "light": "Light",
-    "sepia": "Sepia",
-    "dark": "Dark",
-    "black": "True Black"
+    "dark": "Dark"
   },
   "language": {
     "label": "Language",
