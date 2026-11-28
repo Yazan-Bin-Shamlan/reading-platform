@@ -609,7 +609,7 @@
     "start": "Start reading, free",
     "browse": "Browse free books",
     "featuresTitle": "Everything a reader needs, nothing in the way",
-    "featuresBody": "Made for people reading in a second language, and for anyone who wants to read more.",
+    "featuresBody": "For every reader: students, researchers and anyone who loves books.",
     "features": {
       "assist": {
         "title": "Smart Reading Assist",
@@ -617,7 +617,7 @@
       },
       "modes": {
         "title": "Original or Reading mode",
-        "body": "Keep the PDF exactly as printed, or switch to clean reflowed text with your font, size and spacing."
+        "body": "Read the file as it is, or turn it into comfortable text in the font and size you like."
       },
       "words": {
         "title": "My Words and flashcards",
@@ -625,7 +625,7 @@
       },
       "explore": {
         "title": "A free open library",
-        "body": "Thousands of public-domain and openly licensed books and papers, in Arabic and English, one tap from your shelf."
+        "body": "Thousands of free books and papers in Arabic and English, added to your library in one tap."
       },
       "listen": {
         "title": "Listen to any passage",
@@ -652,7 +652,7 @@
       }
     },
     "sourcesTitle": "Free books from the world's open libraries",
-    "sourcesBody": "Every title is public domain or openly licensed, and shows where it comes from.",
+    "sourcesBody": "Every book is free and allowed to read, and shows where it comes from.",
     "ctaTitle": "Your next book is waiting.",
     "ctaBody": "Start in a minute, free.",
     "footer": "Qiraa · قراءة",
