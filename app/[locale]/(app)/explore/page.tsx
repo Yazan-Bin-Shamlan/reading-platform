@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { ExploreView, type ExploreFilters } from "@/components/explore/explore-view";
+import { toCard } from "@/lib/sources/card";
 import { PageHeader } from "@/components/shell/page-header";
 import { shelves } from "@/lib/sources/explore";
 import { sourceIds, type SourceId } from "@/lib/sources/types";
@@ -27,7 +28,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/[locale]
   return (
     <>
       <PageHeader title={t("title")} />
-      <ExploreView filters={filters} shelves={rows} />
+      <ExploreView filters={filters} shelves={rows.map((s) => ({ id: s.id, items: s.items.map((r) => toCard(r)) }))} />
     </>
   );
 }

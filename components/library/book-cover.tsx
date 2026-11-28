@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { coverSource } from "@/lib/sources/covers";
 import { cn } from "@/lib/utils";
 
 /**
- * Cover image, or a calm typographic stand-in when a PDF has none. When the
- * source's image fails to load, the backup (an Open Library cover) is tried next.
+ * Cover image over a calm typographic stand-in, which shows while the image
+ * loads and stays when there's none. When the source's image fails, the
+ * backup (an Open Library cover) is tried next. Open-library images come
+ * through /api/img, cached near the reader (coverSource).
  */
 export function BookCover({
   title,
@@ -13,6 +16,7 @@ export function BookCover({
   backupUrl,
   className,
   sizes = "small",
+  priority = false,
 }: {
   title: string;
   coverUrl: string | null;
@@ -20,45 +24,45 @@ export function BookCover({
   backupUrl?: string | null;
   className?: string;
   sizes?: "small" | "large";
+  /** On screen when the page opens: load it first instead of lazily. */
+  priority?: boolean;
 }) {
-  const urls = [coverUrl, backupUrl && (sizes === "large" ? `${backupUrl}&size=L` : backupUrl)].filter((u): u is string => Boolean(u));
+  const urls = [coverSource(coverUrl), backupUrl && (sizes === "large" ? `${backupUrl}&size=L` : backupUrl)].filter((u): u is string => Boolean(u));
   const [tried, setTried] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const src = urls[tried];
   const img = useRef<HTMLImageElement>(null);
-  // An image that failed before hydration never fires onError.
+  // An image that loaded or failed before hydration fires no event.
   useEffect(() => {
-    if (img.current?.complete && img.current.naturalWidth === 0) setTried(1);
+    const el = img.current;
+    if (!el?.complete) return;
+    if (el.naturalWidth === 0) setTried(1);
+    else setLoaded(true);
   }, []);
   return (
-    <div
-      className={cn(
-        "relative aspect-[3/4] overflow-hidden rounded-lg bg-muted shadow-sm ring-1 ring-foreground/5",
-        className,
-      )}
-    >
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element -- signed storage URL or a source's own image
+    <div className={cn("relative aspect-[3/4] overflow-hidden rounded-lg bg-muted shadow-sm ring-1 ring-foreground/5", className)}>
+      <div aria-hidden={Boolean(src && loaded)} className="flex size-full items-end bg-gradient-to-br from-secondary to-accent p-3">
+        <p dir="auto" className={cn("line-clamp-4 font-serif leading-snug font-semibold text-foreground/80", sizes === "large" ? "text-lg" : "text-sm")}>
+          {title}
+        </p>
+      </div>
+      {src && (
+        // eslint-disable-next-line @next/next/no-img-element -- storage links and open-library images, cached by /api/img
         <img
           key={src}
           ref={img}
           src={src}
           alt=""
-          loading="lazy"
-          onError={() => setTried((n) => n + 1)}
-          className="size-full object-cover object-top"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
+          decoding="async"
+          onLoad={() => setLoaded(true)}
+          onError={() => {
+            setLoaded(false);
+            setTried((n) => n + 1);
+          }}
+          className={cn("absolute inset-0 size-full object-cover object-top transition-opacity duration-300", loaded ? "opacity-100" : "opacity-0")}
         />
-      ) : (
-        <div className="flex size-full items-end bg-gradient-to-br from-secondary to-accent p-3">
-          <p
-            dir="auto"
-            className={cn(
-              "line-clamp-4 font-serif leading-snug font-semibold text-foreground/80",
-              sizes === "large" ? "text-lg" : "text-sm",
-            )}
-          >
-            {title}
-          </p>
-        </div>
       )}
     </div>
   );

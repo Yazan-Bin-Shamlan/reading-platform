@@ -2,18 +2,18 @@ import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { BookCover } from "@/components/library/book-cover";
 import { Link } from "@/i18n/navigation";
-import { backupCoverUrl } from "@/lib/sources/covers";
+import type { ExploreItem } from "@/lib/sources/card";
 import { licenseLabel } from "@/lib/sources/license";
 import type { CatalogRecord } from "@/lib/sources/types";
 import { cn, joinNames } from "@/lib/utils";
 
-export type ExploreItem = CatalogRecord & { docId?: string | null };
+export type { ExploreItem } from "@/lib/sources/card";
 
 export const itemHref = (r: Pick<CatalogRecord, "source" | "sourceId">) =>
   `/explore/${r.source}/${r.sourceId.split("/").map(encodeURIComponent).join("/")}`;
 
 /** A small source + license line: "arXiv · CC BY 4.0". */
-export function SourceLine({ item, className }: { item: CatalogRecord; className?: string }) {
+export function SourceLine({ item, className }: { item: Pick<CatalogRecord, "source" | "license" | "licenseUrl">; className?: string }) {
   const t = useTranslations("explore");
   return (
     <p className={cn("flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground", className)}>
@@ -26,7 +26,7 @@ export function SourceLine({ item, className }: { item: CatalogRecord; className
   );
 }
 
-export function ItemCard({ item, layout = "grid" }: { item: ExploreItem; layout?: "grid" | "shelf" }) {
+export function ItemCard({ item, layout = "grid", priority = false }: { item: ExploreItem; layout?: "grid" | "shelf"; priority?: boolean }) {
   const t = useTranslations("explore");
   const meta = [joinNames(item.authors.slice(0, 2)), item.year].filter(Boolean).join(" · ");
   return (
@@ -38,7 +38,7 @@ export function ItemCard({ item, layout = "grid" }: { item: ExploreItem; layout?
       )}
     >
       <div className="relative">
-        <BookCover title={item.title} coverUrl={item.coverUrl} backupUrl={backupCoverUrl(item)} className="transition-transform group-hover:-translate-y-0.5" />
+        <BookCover title={item.title} coverUrl={item.coverUrl} backupUrl={item.backupUrl} priority={priority} className="transition-transform group-hover:-translate-y-0.5" />
         {item.docId && (
           <span className="absolute end-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-background/90 px-2 py-0.5 text-[0.7rem] font-medium shadow-sm">
             <Check aria-hidden className="size-3 text-brand" />
@@ -61,14 +61,15 @@ export function ItemCard({ item, layout = "grid" }: { item: ExploreItem; layout?
   );
 }
 
-export function Shelf({ title, items }: { title: string; items: ExploreItem[] }) {
+/** A row of cards. The first shelf's visible covers load first (`priority`). */
+export function Shelf({ title, items, priority = false }: { title: string; items: ExploreItem[]; priority?: boolean }) {
   return (
     <section className="flex flex-col gap-3">
       <h2 className="font-serif text-xl font-semibold">{title}</h2>
       <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:thin]">
-        {items.map((item) => (
+        {items.map((item, i) => (
           <div key={`${item.source}:${item.sourceId}`} className="snap-start">
-            <ItemCard item={item} layout="shelf" />
+            <ItemCard item={item} layout="shelf" priority={priority && i < 6} />
           </div>
         ))}
       </div>

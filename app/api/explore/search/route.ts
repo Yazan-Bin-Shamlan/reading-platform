@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { toCard } from "@/lib/sources/card";
 import { explore } from "@/lib/sources/explore";
 import { sourceIds, type SourceId } from "@/lib/sources/types";
 
@@ -29,6 +30,6 @@ export async function GET(req: NextRequest) {
   const docs = new Map(inLibrary.map((d) => [`${d.catalogItem!.source}:${d.catalogItem!.sourceId}`, d.id]));
   return NextResponse.json({
     ...result,
-    items: result.items.map((r) => ({ ...r, docId: docs.get(`${r.source}:${r.sourceId}`) ?? null })),
+    items: result.items.map((r) => toCard(r, docs.get(`${r.source}:${r.sourceId}`) ?? null)),
   });
 }

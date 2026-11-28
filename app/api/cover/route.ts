@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth";
+import { coverSource } from "@/lib/sources/covers";
 import { findCover, olCoverUrl } from "@/lib/sources/openlibrary";
 
 const schema = z.object({
@@ -12,11 +12,11 @@ const schema = z.object({
 
 /**
  * A backup cover from Open Library, asked for only when a source's own image
- * fails to load. Sends the browser on to the image on covers.openlibrary.org.
+ * fails to load (Explore is open to visitors, so no sign-in). Sends the
+ * browser on to the image through /api/img. Both answers are cached on
+ * Vercel's CDN, so each book is looked up once for everyone.
  */
 export async function GET(req: NextRequest) {
-  const user = await requireUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const parsed = schema.safeParse(Object.fromEntries(req.nextUrl.searchParams));
   if (!parsed.success) return NextResponse.json({ error: "invalid" }, { status: 400 });
   const { size, ...book } = parsed.data;
@@ -28,8 +28,8 @@ export async function GET(req: NextRequest) {
     console.warn("Open Library cover lookup failed", e);
     return NextResponse.json({ status: "unavailable" }, { status: 502, headers: { "cache-control": "no-store" } });
   }
-  if (!id) return NextResponse.json({ status: "none" }, { status: 404, headers: { "cache-control": "private, max-age=86400" } });
-  const res = NextResponse.redirect(olCoverUrl(id, size), 302);
-  res.headers.set("cache-control", "private, max-age=604800");
+  if (!id) return NextResponse.json({ status: "none" }, { status: 404, headers: { "cache-control": "public, max-age=86400, s-maxage=604800" } });
+  const res = NextResponse.redirect(new URL(coverSource(olCoverUrl(id, size))!, req.url), 302);
+  res.headers.set("cache-control", "public, max-age=604800, s-maxage=2592000");
   return res;
 }

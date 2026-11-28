@@ -53,11 +53,24 @@ const SHELF_TTL = 24 * 3600;
 /** The Explore home waits this long for a shelf that isn't cached yet; it fills in for the next visitor. */
 const SHELF_WAIT_MS = 4000;
 
+/** The shelves as last built by this server instance, so most visits skip the ~10 database reads. */
+const SHELVES_MEMO_MS = 5 * 60_000;
+let memo: { at: number; shelves: Promise<Shelf[]> } | null = null;
+
 /**
  * Curated rows for the Explore home. Each is cached for a day and refreshed in
  * the background once expired; an empty, failing or slow one is skipped.
  */
-export async function shelves(): Promise<Shelf[]> {
+export function shelves(): Promise<Shelf[]> {
+  if (memo && Date.now() - memo.at < SHELVES_MEMO_MS) return memo.shelves;
+  const built = buildShelves();
+  memo = { at: Date.now(), shelves: built };
+  // A failed build isn't kept.
+  built.catch(() => (memo = null));
+  return built;
+}
+
+async function buildShelves(): Promise<Shelf[]> {
   const stale = (key: string, load: () => Promise<CatalogRecord[]>) =>
     cachedStale(key, SHELF_TTL, load, { fallback: [], waitMs: SHELF_WAIT_MS });
   const live = (id: string, q: ExploreQuery & { source: SourceId }) =>

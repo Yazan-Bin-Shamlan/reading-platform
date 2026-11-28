@@ -139,8 +139,8 @@ export function ExploreView({ filters, shelves }: { filters: ExploreFilters; she
 
       {!searching ? (
         <div className="flex flex-col gap-10">
-          {(uiAr ? shelves : [...shelves].sort((a, b) => Number(a.id.startsWith("arabic")) - Number(b.id.startsWith("arabic")))).map((s) => (
-            <Shelf key={s.id} title={t(`shelves.${s.id}`)} items={s.items} />
+          {(uiAr ? shelves : [...shelves].sort((a, b) => Number(a.id.startsWith("arabic")) - Number(b.id.startsWith("arabic")))).map((s, i) => (
+            <Shelf key={s.id} title={t(`shelves.${s.id}`)} items={s.items} priority={i === 0} />
           ))}
           {shelves.length === 0 && <p className="text-muted-foreground">{t("shelvesUnavailable")}</p>}
           <HindawiCard />

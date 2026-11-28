@@ -55,3 +55,27 @@ export function pickCover(docs: OlDoc[], title: string, byIsbn: boolean): number
   const hit = docs.find((d) => d.cover_i && (byIsbn || (d.title && sameTitle(d.title, title))));
   return hit?.cover_i ?? null;
 }
+
+/** Hosts whose cover images we pass through /api/img, so Vercel's CDN keeps them close to readers. */
+export const IMAGE_HOSTS = ["archive.org", "sites.dlib.nyu.edu", "www.gutenberg.org", "covers.openlibrary.org"];
+/** Hosts behind an anti-bot check: their images never load in a browser, so the backup is used straight away. */
+const BLOCKED_HOSTS = ["directory.doabooks.org", "library.oapen.org"];
+
+export const isImageHost = (host: string) => IMAGE_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+
+/**
+ * Where to load a source's cover from: through our cached image route for the
+ * slow open-library hosts, nowhere for blocked ones, as is otherwise (our own
+ * storage links, the cover lookup).
+ */
+export function coverSource(url: string | null): string | null {
+  if (!url) return null;
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return url; // a relative link to our own routes
+  }
+  if (BLOCKED_HOSTS.includes(host)) return null;
+  return isImageHost(host) ? `/api/img?u=${encodeURIComponent(url)}` : url;
+}
