@@ -657,6 +657,9 @@
     "ctaBody": "Start in a minute, free.",
     "footer": "Qiraa · قراءة",
     "privacy": "Privacy",
-    "terms": "Terms"
+    "terms": "Terms",
+    "previewHint": "Try it: tap any marked word",
+    "previewListen": "Listen to this word",
+    "previewStop": "Stop"
   }
 }
