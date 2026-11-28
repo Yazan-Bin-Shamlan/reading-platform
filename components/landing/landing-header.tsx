@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { BrandMark } from "@/components/shell/brand-mark";
 import { LanguageSwitch } from "@/components/shell/language-switch";
+import { ThemeMenu } from "@/components/shell/theme-menu";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 
@@ -20,6 +21,7 @@ export function LandingHeader({ signedIn }: { signedIn: boolean }) {
         </nav>
         <div className="ms-auto flex items-center gap-1">
           <LanguageSwitch />
+          <ThemeMenu />
           <Button size="sm" className="ms-1" asChild>
             <Link href={signedIn ? "/" : "/sign-in"}>{signedIn ? t("openApp") : t("signIn")}</Link>
           </Button>

@@ -52,7 +52,6 @@
   },
   "explore": {
     "title": "Explore",
-    "subtitle": "Free books and papers from open libraries, all public domain or openly licensed.",
     "searchPlaceholder": "Search books, papers and studies…",
     "clear": "Clear search",
     "allLanguages": "All languages",

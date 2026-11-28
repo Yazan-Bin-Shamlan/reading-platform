@@ -64,8 +64,7 @@ export function SearchPanel({
         <Search aria-hidden className="ms-1.5 size-4 shrink-0 text-muted-foreground" />
         <input
           autoFocus
-          dir="auto"
-          value={query}
+                    value={query}
           onChange={(e) => onQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Escape") onClose();

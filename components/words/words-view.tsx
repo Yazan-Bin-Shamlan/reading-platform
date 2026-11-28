@@ -139,8 +139,7 @@ export function WordsView({ words: initial, due }: { words: WordItem[]; due: num
           <Search aria-hidden className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
-            dir="auto"
-            value={query}
+                        value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("search")}
             aria-label={t("search")}

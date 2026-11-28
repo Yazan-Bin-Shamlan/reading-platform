@@ -26,9 +26,7 @@ export default async function ExplorePage({ searchParams }: PageProps<"/[locale]
 
   return (
     <>
-      <PageHeader title={t("title")}>
-        <p className="max-w-md text-sm text-muted-foreground">{t("subtitle")}</p>
-      </PageHeader>
+      <PageHeader title={t("title")} />
       <ExploreView filters={filters} shelves={rows} />
     </>
   );
