@@ -54,7 +54,6 @@ export async function LandingPage({ signedIn }: { signedIn: boolean }) {
               </Link>
             </Button>
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">{t("free")}</p>
         </div>
         <ReaderPreview />
       </section>
