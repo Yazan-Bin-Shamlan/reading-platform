@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { cardTitle } from "@/lib/sources/card";
 import { backupCoverUrl } from "@/lib/sources/covers";
 import { storage } from "@/lib/storage";
 import type { ItemType } from "./schemas";
@@ -7,6 +8,8 @@ import type { ItemType } from "./schemas";
 export type LibraryDoc = {
   id: string;
   title: string;
+  /** The title as cards show it: no subtitle, cut near 70 characters (cardTitle). */
+  shortTitle: string;
   authors: string[];
   type: ItemType;
   language: "ar" | "en" | null;
@@ -41,6 +44,7 @@ export async function listLibrary(userId: string, take?: number): Promise<Librar
   return docs.map((d) => ({
     id: d.id,
     title: d.title,
+    shortTitle: cardTitle(d.title),
     authors: d.authors,
     type: d.type,
     language: d.language,
