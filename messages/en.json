@@ -595,5 +595,69 @@
         }
       ]
     }
+  },
+  "landing": {
+    "metaTitle": "Qiraa · Read Arabic and English with help on every page",
+    "navLabel": "Sections",
+    "navFeatures": "Features",
+    "navLibrary": "Free library",
+    "signIn": "Sign in",
+    "openApp": "Open my library",
+    "badge": "Free · Arabic and English",
+    "title": "Read anything, and understand every page.",
+    "subtitle": "Qiraa is a calm reader for PDFs and free books. It marks the words that might stop you, explains them in Arabic or English, and keeps the ones you want to learn.",
+    "start": "Start reading, free",
+    "browse": "Browse free books",
+    "free": "No card, no ads. Sign in with Google or your email.",
+    "featuresTitle": "Everything a reader needs, nothing in the way",
+    "featuresBody": "Made for people reading in a second language, and for anyone who wants to read more.",
+    "features": {
+      "assist": {
+        "title": "Smart Reading Assist",
+        "body": "Difficult words, names and places are marked as you read, matched to your level. Tap one for a short explanation in English or Arabic."
+      },
+      "modes": {
+        "title": "Original or Reading mode",
+        "body": "Keep the PDF exactly as printed, or switch to clean reflowed text with your font, size and spacing."
+      },
+      "words": {
+        "title": "My Words and flashcards",
+        "body": "Save a word with the sentence it came from, review it with spaced flashcards, or export it to Anki."
+      },
+      "explore": {
+        "title": "A free open library",
+        "body": "Thousands of public-domain and openly licensed books and papers, in Arabic and English, one tap from your shelf."
+      },
+      "listen": {
+        "title": "Listen to any passage",
+        "body": "Select a word or a paragraph and hear it read aloud, with your device's voice or a natural AI voice."
+      },
+      "library": {
+        "title": "Notes that stay with you",
+        "body": "Highlights, notes, bookmarks and your place in every book, in sync wherever you sign in."
+      }
+    },
+    "stepsTitle": "How it works",
+    "steps": {
+      "add": {
+        "title": "Add a book",
+        "body": "Upload a PDF you own, or pick one from the open library."
+      },
+      "read": {
+        "title": "Read with help",
+        "body": "Turn on Smart Assist and tap any marked word or name to understand it."
+      },
+      "keep": {
+        "title": "Keep what you learn",
+        "body": "Save new words and review them later with flashcards."
+      }
+    },
+    "sourcesTitle": "Free books from the world's open libraries",
+    "sourcesBody": "Every title is public domain or openly licensed, and shows where it comes from.",
+    "ctaTitle": "Your next book is waiting.",
+    "ctaBody": "Start in a minute, free.",
+    "footer": "Qiraa · قراءة",
+    "privacy": "Privacy",
+    "terms": "Terms"
   }
 }

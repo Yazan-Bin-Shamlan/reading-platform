@@ -5,7 +5,7 @@ import { ReadingProgress } from "@/components/library/progress-label";
 import { EmptyState } from "@/components/shell/empty-state";
 import { Button } from "@/components/ui/button";
 import { UploadButton } from "@/components/upload/upload-button";
-import { Link } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import { getUser } from "@/lib/auth";
 import { listLibrary, type LibraryDoc } from "@/lib/library/queries";
 import { joinNames } from "@/lib/utils";
@@ -14,7 +14,9 @@ export default async function HomePage() {
   const t = await getTranslations();
   const locale = await getLocale();
   const user = await getUser();
-  const docs = user ? await listLibrary(user.id, 13) : [];
+  // Visitors get the front page; it leads them back here once they've signed in.
+  if (!user) return redirect({ href: "/welcome", locale });
+  const docs = await listLibrary(user.id, 13);
 
   if (!docs.length) {
     return (
@@ -31,7 +33,7 @@ export default async function HomePage() {
             </Link>
           </Button>
         </EmptyState>
-        {user && <p className="-mt-8 text-center text-sm text-muted-foreground">{t("home.dropHint")}</p>}
+        <p className="-mt-8 text-center text-sm text-muted-foreground">{t("home.dropHint")}</p>
       </section>
     );
   }
