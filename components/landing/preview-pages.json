@@ -1,0 +1,42 @@
+{
+  "ar": {
+    "title": "حكايات الرحالة",
+    "first": "itnab",
+    "paragraphs": [
+      [
+        "وكان التاجرُ إذا أقبل الليلُ جلس إلى أصحابه يحدّثهم عن أسفاره، فيصف لهم البلدان وما فيها من ",
+        { "id": "ajaib", "word": "العجائب", "pos": "اسم، جمع «عجيبة»", "meaning": "الأمور الغريبة المدهشة التي لا يُرى مثلها كثيرًا.", "gloss": "wonders, marvels" },
+        "، ويُكثر من ",
+        { "id": "itnab", "word": "الإطناب", "pos": "اسم", "meaning": "الإطالة في الكلام وزيادة التفصيل عن الحاجة.", "gloss": "verbosity, long-windedness" },
+        " حتى ",
+        { "id": "daqu", "word": "ضاقوا به ذرعًا", "pos": "تعبير", "meaning": "ملّوا منه ولم يعودوا يحتملونه.", "gloss": "they grew tired of it", "phrase": true },
+        "."
+      ],
+      [
+        "ثم أدركوا أنّ في حديثه شيئًا من ",
+        { "id": "mubalagha", "word": "المبالغة", "pos": "اسم", "meaning": "وصف الشيء بأكبر من حقيقته.", "gloss": "exaggeration" },
+        "، فصاروا يسمعون ولا يصدّقون…"
+      ]
+    ]
+  },
+  "en": {
+    "title": "Pride and Prejudice",
+    "first": "composure",
+    "paragraphs": [
+      [
+        "Elizabeth listened with ",
+        { "id": "astonishment", "word": "astonishment", "pos": "noun", "meaning": "A feeling of very great surprise.", "gloss": "الدهشة الشديدة" },
+        ", though her ",
+        { "id": "composure", "word": "composure", "pos": "noun", "meaning": "The state of being calm and in control of yourself, especially in a difficult situation.", "gloss": "رباطة الجأش، الهدوء" },
+        " did not entirely fail her. She had never imagined that a single evening could ",
+        { "id": "alter", "word": "alter so much", "pos": "phrase", "meaning": "To change things a great deal.", "gloss": "يغيّر الكثير", "phrase": true },
+        "."
+      ],
+      [
+        "The ",
+        { "id": "prospect", "word": "prospect", "pos": "noun", "meaning": "Something you expect or that may happen in the future.", "gloss": "الاحتمال، ما يُتوقَّع" },
+        " of the ball now seemed less a pleasure than a trial…"
+      ]
+    ]
+  }
+}

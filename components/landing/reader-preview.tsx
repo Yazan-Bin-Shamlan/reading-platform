@@ -2,11 +2,13 @@
 
 import { Bookmark, Sparkles, Square, Volume2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Fragment, useState } from "react";
-import { speak, stopSpeaking, useSpeaking } from "@/lib/speech";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { speak, stopSpeaking } from "@/lib/speech";
 import { cn } from "@/lib/utils";
+import pages from "./preview-pages.json";
 
 type Term = {
+  id: string;
   word: string;
   pos: string;
   meaning: string;
@@ -15,94 +17,15 @@ type Term = {
 };
 /** A page: plain text and marked terms, in reading order. */
 type Piece = string | Term;
+type Page = { lang: "ar" | "en"; title: string; first: string; paragraphs: Piece[][] };
 
 // Each language shows a page in that language, explained the way Smart Assist
-// explains it: Arabic first for an Arabic page; English with the Arabic for an English one.
-const AR = {
-  lang: "ar" as const,
-  title: "حكايات الرحالة",
-  paragraphs: [
-    [
-      "وكان التاجرُ إذا أقبل الليلُ جلس إلى أصحابه يحدّثهم عن أسفاره، فيصف لهم البلدان وما فيها من ",
-      {
-        word: "العجائب",
-        pos: "اسم، جمع «عجيبة»",
-        meaning: "الأمور الغريبة المدهشة التي لا يُرى مثلها كثيرًا.",
-        gloss: "wonders, marvels",
-      },
-      "، ويُكثر من ",
-      {
-        word: "الإطناب",
-        pos: "اسم",
-        meaning: "الإطالة في الكلام وزيادة التفصيل عن الحاجة.",
-        gloss: "verbosity, long-windedness",
-      },
-      " حتى ",
-      {
-        word: "ضاقوا به ذرعًا",
-        pos: "تعبير",
-        meaning: "ملّوا منه ولم يعودوا يحتملونه.",
-        gloss: "they grew tired of it",
-        phrase: true,
-      },
-      ".",
-    ],
-    [
-      "ثم أدركوا أنّ في حديثه شيئًا من ",
-      {
-        word: "المبالغة",
-        pos: "اسم",
-        meaning: "وصف الشيء بأكبر من حقيقته.",
-        gloss: "exaggeration",
-      },
-      "، فصاروا يسمعون ولا يصدّقون…",
-    ],
-  ] as Piece[][],
-  first: "الإطناب",
-};
-
-const EN = {
-  lang: "en" as const,
-  title: "Pride and Prejudice",
-  paragraphs: [
-    [
-      "Elizabeth listened with ",
-      {
-        word: "astonishment",
-        pos: "noun",
-        meaning: "A feeling of very great surprise.",
-        gloss: "الدهشة الشديدة",
-      },
-      ", though her ",
-      {
-        word: "composure",
-        pos: "noun",
-        meaning:
-          "The state of being calm and in control of yourself, especially in a difficult situation.",
-        gloss: "رباطة الجأش، الهدوء",
-      },
-      " did not entirely fail her. She had never imagined that a single evening could ",
-      {
-        word: "alter so much",
-        pos: "phrase",
-        meaning: "To change things a great deal.",
-        gloss: "يغيّر الكثير",
-        phrase: true,
-      },
-      ".",
-    ],
-    [
-      "The ",
-      {
-        word: "prospect",
-        pos: "noun",
-        meaning: "Something you expect or that may happen in the future.",
-        gloss: "الاحتمال، ما يُتوقَّع",
-      },
-      " of the ball now seemed less a pleasure than a trial…",
-    ],
-  ] as Piece[][],
-  first: "composure",
+// explains it: Arabic first for an Arabic page; English with the Arabic for an
+// English one. The words' AI-voice clips are recorded once by
+// scripts/make-landing-audio.mjs from the same file.
+const PAGES: Record<"ar" | "en", Page> = {
+  ar: { lang: "ar", ...pages.ar },
+  en: { lang: "en", ...pages.en },
 };
 
 const terms = (paragraphs: Piece[][]) =>
@@ -137,11 +60,33 @@ function withPunctuation(
  */
 export function ReaderPreview() {
   const t = useTranslations("landing");
-  const page = useLocale() === "ar" ? AR : EN;
+  const page = PAGES[useLocale() === "ar" ? "ar" : "en"];
   const [selected, setSelected] = useState(page.first);
-  const term = terms(page.paragraphs).find((x) => x.word === selected)!;
-  const speaking = useSpeaking() === `preview:${term.word}`;
+  const term = terms(page.paragraphs).find((x) => x.id === selected)!;
   const other = page.lang === "ar" ? "en" : "ar";
+
+  // The word read by the AI voice, from its recorded clip.
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
+  useEffect(() => () => audio.current?.pause(), []);
+  const speaking = playing === term.id;
+
+  function listen() {
+    const el = (audio.current ??= new Audio());
+    if (speaking) {
+      el.pause();
+      return setPlaying(null);
+    }
+    stopSpeaking();
+    el.src = `/landing/audio/${page.lang}-${term.id}.m4a`;
+    el.onended = el.onpause = () => setPlaying(null);
+    setPlaying(term.id);
+    el.play().catch(() => {
+      // No clip or no autoplay: the device's own voice still reads it.
+      setPlaying(null);
+      speak(term.word, { lang: page.lang, engine: "device" });
+    });
+  }
 
   return (
     <figure className="relative mx-auto w-full max-w-md">
@@ -182,14 +127,14 @@ export function ReaderPreview() {
                   <span key={j} className="whitespace-nowrap">
                     <button
                       type="button"
-                      aria-pressed={piece.word === selected}
-                      onClick={() => setSelected(piece.word)}
+                      aria-pressed={piece.id === selected}
+                      onClick={() => setSelected(piece.id)}
                       className={cn(
                         "cursor-pointer rounded-sm px-0.5 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                         piece.phrase
                           ? "bg-[rgb(250_204_21)]/30 hover:bg-[rgb(250_204_21)]/45"
                           : "bg-brand/12 underline decoration-brand/60 decoration-dotted underline-offset-4 hover:bg-brand/20",
-                        piece.word === selected &&
+                        piece.id === selected &&
                           "bg-brand/25 ring-1 ring-brand/50",
                       )}
                     >
@@ -210,7 +155,7 @@ export function ReaderPreview() {
         className="relative -mt-12 ms-8 rounded-2xl border bg-popover p-4 shadow-lg sm:ms-16"
       >
         <div
-          key={term.word}
+          key={term.id}
           className="animate-in duration-200 fade-in slide-in-from-bottom-1"
         >
           <div className="flex items-start justify-between gap-3">
@@ -228,15 +173,7 @@ export function ReaderPreview() {
             <button
               type="button"
               aria-label={speaking ? t("previewStop") : t("previewListen")}
-              onClick={() =>
-                speaking
-                  ? stopSpeaking()
-                  : speak(term.word, {
-                      key: `preview:${term.word}`,
-                      lang: page.lang,
-                      engine: "device",
-                    })
-              }
+              onClick={listen}
               className="grid size-8 shrink-0 place-items-center rounded-full border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {speaking ? (
