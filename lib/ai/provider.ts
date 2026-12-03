@@ -20,9 +20,26 @@ export interface AiProvider {
   explainParagraph(lang: DocLang, text: string): Promise<ParagraphExplanation>;
   /** The useful ideas of a chapter, written in `out`; `text` has [p.N] page markers. */
   keyIdeas(out: DocLang, title: string | null, text: string): Promise<KeyIdeas>;
+  /**
+   * A short introduction to a person, place, organisation or event, written
+   * from a Google Search (Gemini's grounding), with its sources and Google's
+   * search suggestions. Null when it can't be identified. Optional.
+   */
+  searchEntity?(out: DocLang, name: string, kind: string, alt?: string): Promise<GroundedEntity | null>;
   /** Reads `text` aloud in one of lib/ai/voices.ts's voices: WAV audio. Optional; without it, devices use their own voices. */
   speak?(text: string, voice: string): Promise<Uint8Array>;
 }
+
+/**
+ * Google's terms for grounded results: show the text as it came, with its
+ * search suggestions, only to the reader who asked.
+ */
+export type GroundedEntity = {
+  text: string;
+  sources: { title: string; url: string }[];
+  /** Google's search-suggestion chips (HTML and CSS), shown as they are. */
+  suggestions: string | null;
+};
 
 export { AiQuotaError } from "./limits";
 

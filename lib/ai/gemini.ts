@@ -36,6 +36,8 @@ const TIMEOUT_MS: Record<TextTier, number> = { fast: 60_000, smart: 12_000 };
 const SMART_COOLDOWN_MS = 5 * 60_000;
 // A 500-character passage takes about 4 s.
 const SPEECH_TIMEOUT_MS = 30_000;
+// A search and a few sentences.
+const SEARCH_TIMEOUT_MS = 20_000;
 
 /** Busy or too slow: worth trying another model. */
 const isOverloaded = (e: unknown) =>
@@ -120,6 +122,34 @@ export function createGemini(apiKey: string): AiProvider {
       // A whole chapter: the fast model, which allows the time a long input
       // needs (the stronger one's short timeout is for single passages).
       return keyIdeasSchema.parse(await json("fast", keyIdeasPrompt(out, title, text), keyIdeasJsonSchema));
+    },
+    async searchEntity(out, name, kind, alt) {
+      const system =
+        out === "ar"
+          ? "ابحث في Google ثم اكتب تعريفًا قصيرًا دقيقًا (جملتان إلى أربع) بعربية بسيطة بالشخص أو المكان أو الجهة أو الحدث المذكور: من هو أو ما هو، وأهم التواريخ، وبماذا يُعرف. إن لم تستطع تحديده بثقة فاكتب NOT_FOUND فقط."
+          : "Search Google, then write a short, accurate introduction (two to four sentences, simple English) to the person, place, organisation or event named: who or what it is, key dates, and what it is known for. If you can't identify it with confidence, reply NOT_FOUND only.";
+      try {
+        const res = await ai.models.generateContent({
+          model: MODELS.fast,
+          contents: `${kind}: ${name}${alt ? ` (${alt})` : ""}`,
+          config: {
+            systemInstruction: system,
+            tools: [{ googleSearch: {} }],
+            httpOptions: { timeout: SEARCH_TIMEOUT_MS, retryOptions: { attempts: 1 } },
+          },
+        });
+        const text = res.text?.trim() ?? "";
+        if (!text || /NOT_FOUND/.test(text)) return null;
+        const meta = res.candidates?.[0]?.groundingMetadata;
+        const sources = (meta?.groundingChunks ?? [])
+          .map((c) => c.web)
+          .filter((w): w is { uri: string; title?: string } => Boolean(w?.uri))
+          .map((w) => ({ url: w.uri, title: w.title ?? new URL(w.uri).hostname }))
+          .slice(0, 5);
+        return { text, sources, suggestions: meta?.searchEntryPoint?.renderedContent ?? null };
+      } catch (e) {
+        throw asQuotaError(e);
+      }
     },
     async speak(text, voice) {
       try {

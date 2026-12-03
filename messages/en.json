@@ -438,7 +438,9 @@
       "busy": "Wikipedia is busy right now. Try again in a moment.",
       "error": "That didn't work. Please try again.",
       "aiBusy": "The AI is very busy right now. Try again in a moment."
-    }
+    },
+    "sources": "Sources:",
+    "sourceGoogle": "From Google Search"
   },
   "review": {
     "title": "Review",

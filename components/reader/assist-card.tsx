@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { canSpeak, speak } from "@/lib/speech";
 import { isEntity, type MoreExplanation, type ParagraphExplanation, type Term } from "@/lib/ai/schemas";
 import type { ExplainLang } from "@/lib/assist/filter";
+import type { GroundedEntity } from "@/lib/ai/provider";
 import type { EntityInfo } from "@/lib/entities/wikidata";
 import { cn } from "@/lib/utils";
 
@@ -207,7 +208,22 @@ const years = (born: string | null, died: string | null, bc: string) => {
   return died ? `${y(born) || "?"}–${y(died)}` : y(born);
 };
 
-/** A person, place, organisation or event: facts from Wikidata/Wikipedia, and why it's mentioned. */
+/**
+ * Google's search suggestions, shown as Google sends them (its terms ask for
+ * that), in a frame so their styles stay theirs. Links open in a new tab.
+ */
+function SearchSuggestions({ html }: { html: string }) {
+  return (
+    <iframe
+      title="Google Search"
+      srcDoc={`<!doctype html><base target="_blank"><body style="margin:0">${html}</body>`}
+      sandbox="allow-popups allow-popups-to-escape-sandbox"
+      className="h-14 w-full rounded-md border-0"
+    />
+  );
+}
+
+/** A person, place, organisation or event: from a Google Search (or Wikidata/Wikipedia), and why it's mentioned. */
 function EntityBody({ term, explainLang }: { term: Term; explainLang: ExplainLang }) {
   const t = useTranslations("assist");
   const uiAr = useLocale() === "ar";
@@ -216,15 +232,21 @@ function EntityBody({ term, explainLang }: { term: Term; explainLang: ExplainLan
   const lang = term.nameEn ? "en" : isArabic(name) ? "ar" : "en";
   const alt = term.nameAr && term.nameAr !== name ? term.nameAr : "";
   const q = useQuery({
-    queryKey: ["entity", kind, name, lang, alt],
+    queryKey: ["entity", kind, name, lang, alt, uiAr],
     queryFn: async () => {
-      const res = await fetch(`/api/assist/entity?${new URLSearchParams({ name, kind, lang, alt })}`);
-      return (await res.json().catch(() => ({ status: "error" }))) as { status: string; entity: EntityInfo | null };
+      const res = await fetch(`/api/assist/entity?${new URLSearchParams({ name, kind, lang, alt, out: uiAr ? "ar" : "en" })}`);
+      return (await res.json().catch(() => ({ status: "error" }))) as {
+        status: string;
+        source?: "google" | "wikipedia";
+        google?: GroundedEntity | null;
+        entity?: EntityInfo | null;
+      };
     },
     staleTime: Infinity,
     retry: false,
   });
   const e = q.data?.entity;
+  const g = q.data?.google;
   const showEn = explainLang !== "ar";
   const showAr = explainLang !== "en";
   // English in `why`, Arabic in `whyAr`; if only one came back, show it whatever the setting.
@@ -249,6 +271,24 @@ function EntityBody({ term, explainLang }: { term: Term; explainLang: ExplainLan
 
       {q.isLoading ? (
         <Shimmer lines={3} />
+      ) : g ? (
+        <div className="flex flex-col gap-2">
+          <p dir="auto" className="text-sm leading-relaxed">
+            {g.text}
+          </p>
+          {g.sources.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <span className="text-muted-foreground">{t("sources")}</span>
+              {g.sources.slice(0, 4).map((s) => (
+                <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="inline-flex max-w-40 items-center gap-1 truncate text-brand hover:underline">
+                  <span className="truncate">{s.title}</span>
+                  <ExternalLink aria-hidden className="size-3 shrink-0" />
+                </a>
+              ))}
+            </div>
+          )}
+          {g.suggestions && <SearchSuggestions html={g.suggestions} />}
+        </div>
       ) : e ? (
         <>
           {showEn && (e.extractEn || e.descriptionEn) && <Section>{e.extractEn ?? e.descriptionEn}</Section>}
@@ -284,7 +324,11 @@ function EntityBody({ term, explainLang }: { term: Term; explainLang: ExplainLan
           )}
         </div>
       )}
-      {e && <p className="text-[0.7rem] text-muted-foreground">{t("source")}</p>}
+      {g ? (
+        <p className="text-[0.7rem] text-muted-foreground">{t("sourceGoogle")}</p>
+      ) : (
+        e && <p className="text-[0.7rem] text-muted-foreground">{t("source")}</p>
+      )}
     </div>
   );
 }
