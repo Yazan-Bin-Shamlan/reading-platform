@@ -142,3 +142,18 @@ export const keyIdeasJsonSchema = {
   },
   required: ["summary", "ideas", "questions"],
 };
+
+// ── Who or what a name is (from the model's own knowledge) ─────────────
+
+export const entityIntroSchema = z.object({
+  /** False when the model can't tell with confidence who or what this is. */
+  found: z.boolean(),
+  text: clip(1200).default(""),
+});
+export type EntityIntro = z.infer<typeof entityIntroSchema>;
+
+export const entityIntroJsonSchema = {
+  type: "object",
+  properties: { found: { type: "boolean" }, text: str },
+  required: ["found", "text"],
+};

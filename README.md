@@ -117,7 +117,7 @@ Every variable is listed in [`.env.example`](.env.example). Only `NEXT_PUBLIC_*`
 | `GEMINI_API_KEY` | required for Smart Assist | <https://aistudio.google.com/apikey>. Server-only: never prefix it with `NEXT_PUBLIC_` |
 | `GEMINI_MODEL_FAST`, `GEMINI_MODEL_SMART`, `GEMINI_MODEL_SPEECH` | optional | Defaults `gemini-3.5-flash-lite` (marking pages, word lookups), `gemini-3.8-flash` ("Explain more", passages) and `gemini-3.8-flash-lite-tts` (the AI voice): free-tier models as of Nov 2026 |
 | `AI_DAILY_LIMIT_FAST`, `AI_DAILY_LIMIT_SMART`, `AI_DAILY_LIMIT_SPEECH`, `AI_USER_DAILY_LIMIT`, `AI_MIN_INTERVAL_MS` | optional | Caps on the shared free quota: requests per day per model (1000 / 200 / 100), per reader per day (300, all kinds together), and spacing between requests to one model (4000 ms ≈ 15 a minute) |
-| `APP_CONTACT` | recommended | Your email or site, sent in the User-Agent to Wikipedia/Wikidata and the Explore sources as their policies ask. Wikimedia allows 200 lookups a minute with it, 10 without |
+| `APP_CONTACT` | recommended | Your email or site, sent in the User-Agent to the Explore sources as their policies ask (Open Library allows 3 lookups a second with it, 1 without) |
 | `OPENALEX_API_KEY` | optional | <https://openalex.org> → account → API key. Search works without one; a free key raises the daily budget |
 | `CRON_SECRET` | required on Vercel | Any long random string. Vercel Cron sends it to `/api/cron/sync` (daily DOAB + arXiv sync, see `vercel.json`) |
 | `SYNC_DOAB_FIRST_DAYS`, `SYNC_ARXIV_FIRST_DAYS` | optional | How far back the first sync reaches (defaults 60 and 7 days). Later runs only fetch what changed |
@@ -161,7 +161,7 @@ i18n/                  Locale routing, navigation and message loading
 messages/              en.json, ar.json (UI text)
 lib/                   words/ (flashcard scheduling, CSV/Anki export), ai/ (provider
                        interface, Gemini, demo, prompts, quota), assist/
-                       (placing and filtering marks), entities/ (Wikidata, Wikipedia),
+                       (placing and filtering marks, key ideas),
                        sources/ (Explore adapters, license rules, sync, import),
                        auth, db (Prisma), supabase/, storage/, pdf/, upload/, library/,
                        text/ (reflow, extraction, search, HTML and JATS), reader/ (layout, prefs,
@@ -188,8 +188,8 @@ tests/                 Vitest tests
   - The model returns each word or name with its paragraph number and exact wording, not character offsets (models count characters badly). [`lib/assist/locate.ts`](lib/assist/locate.ts) finds the position, tolerating case and Arabic diacritics. The same position marks both the PDF and Reading mode.
   - Every term carries its own difficulty (1–5, mapped to CEFR) plus explanations in English and Arabic. Your level, the density slider, "I know this word" and the explanation language then filter in the browser, so changing them is instant and uses no quota.
   - People, places, organisations and events are introduced from a **Google Search** (Gemini's grounding), in the reader's language, with the sources and Google's search suggestions shown as Google's terms require. Each answer is kept for the reader who asked only (the terms don't allow sharing it). Grounding needs **billing enabled on the Gemini key** (Google's free tier doesn't include it): 5,000 searches a month free, then $14 per 1,000, capped at 1,500 a day.
-  - Without it (or when a search fails), the card uses Wikidata and Wikipedia instead, cached for 30 days, and Google isn't tried again for an hour. When no confident match exists (exact name, right kind), the card says so instead of guessing. The AI only says why they're mentioned.
-  - All AI calls go through [`lib/ai/provider.ts`](lib/ai/provider.ts) (`analyzePage`, `explainTerm`, `explainMore`, `explainParagraph`), so another provider is one new file plus `AI_PROVIDER`.
+  - Without it (or when a search fails), the model writes the introduction from its own knowledge, labelled as AI-written and cached for everyone; Google isn't tried again for an hour. When the model can't tell with confidence who or what a name is, the card says so instead of guessing. Wikipedia isn't used.
+  - All AI calls go through [`lib/ai/provider.ts`](lib/ai/provider.ts) (`analyzePage`, `explainTerm`, `explainMore`, `explainParagraph`, `keyIdeas`, `describeEntity`, and optional `searchEntity` and `speak`), so another provider is one new file plus `AI_PROVIDER`.
   - A per-document switch keeps a document's text away from the AI entirely.
 - **Reading aloud** ([`lib/speech.ts`](lib/speech.ts)): any selection or highlight has a Listen button, as do word cards, My Words and flashcards. Settings → Pronunciation chooses between two voices, kept per device:
   - **Device voice** (the default): the browser's own voices, free and instant. The most natural installed voice for each language is picked automatically (joke and robotic voices are skipped), or people choose one. Long passages are read sentence by sentence, and a selection that starts or ends mid-word is widened to whole words.

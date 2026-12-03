@@ -266,38 +266,7 @@ model AssistPage {
   @@id([contentId, pageIndex, promptVersion])
 }
 
-/// Wikidata facts for a person/place/organization.
-model Entity {
-  id            String   @id // Wikidata QID
-  labelEn       String?
-  labelAr       String?
-  descriptionEn String?
-  descriptionAr String?
-  born          String?
-  died          String?
-  imageUrl      String?
-  wikiUrlEn     String?
-  wikiUrlAr     String?
-  /// First sentences of the Wikipedia article, when there is one.
-  extractEn     String?
-  extractAr     String?
-  fetchedAt     DateTime @default(now())
 
-  lookups EntityLookup[]
-}
-
-/// Name → entity resolution. entityId null = searched and not found.
-model EntityLookup {
-  query      String
-  lang       Lang
-  entityId   String?
-  confidence Float    @default(0)
-  fetchedAt  DateTime @default(now())
-
-  entity Entity? @relation(fields: [entityId], references: [id])
-
-  @@id([query, lang])
-}
 
 /// "Explain more", "Explain this paragraph" and selection lookups.
 model ExplainCache {

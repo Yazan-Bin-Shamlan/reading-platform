@@ -9,7 +9,6 @@ import { canSpeak, speak } from "@/lib/speech";
 import { isEntity, type MoreExplanation, type ParagraphExplanation, type Term } from "@/lib/ai/schemas";
 import type { ExplainLang } from "@/lib/assist/filter";
 import type { GroundedEntity } from "@/lib/ai/provider";
-import type { EntityInfo } from "@/lib/entities/wikidata";
 import { cn } from "@/lib/utils";
 
 /** What the card is about: a marked term, a selection to look up, or a passage to explain. */
@@ -202,12 +201,6 @@ function WordBody({
   );
 }
 
-const years = (born: string | null, died: string | null, bc: string) => {
-  const y = (v: string | null) => (v ? (v.startsWith("-") ? `${v.slice(1)} ${bc}` : v) : "");
-  if (!born && !died) return "";
-  return died ? `${y(born) || "?"}–${y(died)}` : y(born);
-};
-
 /**
  * Google's search suggestions, shown as Google sends them (its terms ask for
  * that), in a frame so their styles stay theirs. Links open in a new tab.
@@ -223,51 +216,43 @@ function SearchSuggestions({ html }: { html: string }) {
   );
 }
 
-/** A person, place, organisation or event: from a Google Search (or Wikidata/Wikipedia), and why it's mentioned. */
+/** A person, place, organisation or event: who or what it is (Google Search, or the AI's own knowledge), and why it's mentioned. */
 function EntityBody({ term, explainLang }: { term: Term; explainLang: ExplainLang }) {
   const t = useTranslations("assist");
   const uiAr = useLocale() === "ar";
   const kind = term.kind as "person" | "place" | "org" | "event";
   const name = term.nameEn || term.text;
-  const lang = term.nameEn ? "en" : isArabic(name) ? "ar" : "en";
   const alt = term.nameAr && term.nameAr !== name ? term.nameAr : "";
   const q = useQuery({
-    queryKey: ["entity", kind, name, lang, alt, uiAr],
+    queryKey: ["entity", kind, name, alt, uiAr],
     queryFn: async () => {
-      const res = await fetch(`/api/assist/entity?${new URLSearchParams({ name, kind, lang, alt, out: uiAr ? "ar" : "en" })}`);
+      const res = await fetch(`/api/assist/entity?${new URLSearchParams({ name, kind, alt, out: uiAr ? "ar" : "en" })}`);
       return (await res.json().catch(() => ({ status: "error" }))) as {
         status: string;
-        source?: "google" | "wikipedia";
+        source?: "google" | "ai";
         google?: GroundedEntity | null;
-        entity?: EntityInfo | null;
+        text?: string;
+        until?: string;
       };
     },
     staleTime: Infinity,
     retry: false,
   });
-  const e = q.data?.entity;
   const g = q.data?.google;
+  const text = q.data?.text;
   const showEn = explainLang !== "ar";
   const showAr = explainLang !== "en";
   // English in `why`, Arabic in `whyAr`; if only one came back, show it whatever the setting.
   const why = [showEn || !term.whyAr ? term.why : "", showAr || !term.why ? term.whyAr : ""].filter(Boolean);
-  const readMore = e?.wikiUrlAr ?? e?.wikiUrlEn;
+  const status = q.data?.status ?? "error";
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="flex items-start gap-3">
-        {e?.imageUrl && (
-          // eslint-disable-next-line @next/next/no-img-element -- remote Wikimedia thumbnail, already sized
-          <img src={e.imageUrl} alt="" className="size-16 shrink-0 rounded-lg bg-muted object-cover" />
-        )}
-        <div className="min-w-0 flex-1">
-          <Header
-            text={(uiAr ? e?.labelAr : e?.labelEn) ?? (uiAr ? term.nameAr : term.nameEn) ?? term.text}
-            sub={[uiAr ? e?.labelEn : e?.labelAr ?? term.nameAr, e && years(e.born, e.died, t("bc"))].filter(Boolean).join(" · ")}
-            audio={false}
-          />
-        </div>
-      </div>
+      <Header
+        text={(uiAr ? term.nameAr : term.nameEn) ?? term.text}
+        sub={(uiAr ? term.nameEn : term.nameAr) ?? ""}
+        audio={false}
+      />
 
       {q.isLoading ? (
         <Shimmer lines={3} />
@@ -289,15 +274,14 @@ function EntityBody({ term, explainLang }: { term: Term; explainLang: ExplainLan
           )}
           {g.suggestions && <SearchSuggestions html={g.suggestions} />}
         </div>
-      ) : e ? (
-        <>
-          {showEn && (e.extractEn || e.descriptionEn) && <Section>{e.extractEn ?? e.descriptionEn}</Section>}
-          {showAr && (e.extractAr || e.descriptionAr) && <Section ar>{e.extractAr ?? e.descriptionAr}</Section>}
-        </>
-      ) : (
-        <p className="rounded-md bg-muted/60 px-2 py-1.5 text-sm text-muted-foreground">
-          {q.data?.status === "busy" ? t("problem.busy") : t(`notFound.${kind}`)}
+      ) : text ? (
+        <p dir="auto" className="text-sm leading-relaxed">
+          {text}
         </p>
+      ) : status === "not-found" ? (
+        <p className="rounded-md bg-muted/60 px-2 py-1.5 text-sm text-muted-foreground">{t(`notFound.${kind}`)}</p>
+      ) : (
+        <Problem status={status} until={q.data?.until} />
       )}
 
       {why.length > 0 && (
@@ -311,23 +295,10 @@ function EntityBody({ term, explainLang }: { term: Term; explainLang: ExplainLan
         </div>
       )}
 
-      {readMore && (
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-          <a href={readMore} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand hover:underline">
-            {t("readMore")}
-            <ExternalLink aria-hidden className="size-3.5" />
-          </a>
-          {e?.wikiUrlAr && e.wikiUrlEn && (
-            <a href={e.wikiUrlEn} target="_blank" rel="noreferrer" className="text-muted-foreground hover:underline">
-              {t("inEnglishWikipedia")}
-            </a>
-          )}
-        </div>
-      )}
       {g ? (
         <p className="text-[0.7rem] text-muted-foreground">{t("sourceGoogle")}</p>
       ) : (
-        e && <p className="text-[0.7rem] text-muted-foreground">{t("source")}</p>
+        text && <p className="text-[0.7rem] text-muted-foreground">{t("sourceAi")}</p>
       )}
     </div>
   );

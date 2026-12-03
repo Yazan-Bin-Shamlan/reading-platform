@@ -132,6 +132,13 @@ export function createDemo(): AiProvider {
         examples: [`${DEMO} Another example with “${text}”.`],
       };
     },
+    async describeEntity(out, name) {
+      await wait(500);
+      return {
+        found: true,
+        text: `${DEMO} ${out === "ar" ? `يظهر هنا تعريف بـ«${name}» بعد إضافة مفتاح GEMINI_API_KEY.` : `An introduction to “${name}” appears here once GEMINI_API_KEY is set.`}`,
+      };
+    },
     async keyIdeas(out) {
       await wait(900);
       const ar = out === "ar";

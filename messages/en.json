@@ -416,16 +416,12 @@
     "undo": "Undo",
     "savedToast": "“{word}” saved to My Words",
     "saveFailed": "That word couldn't be saved. Please try again.",
-    "bc": "BC",
     "whyMentioned": "Why it's mentioned here",
-    "readMore": "Read more on Wikipedia",
-    "inEnglishWikipedia": "English article",
-    "source": "Facts from Wikidata and Wikipedia.",
     "notFound": {
-      "person": "We couldn't find a reliable match for this person on Wikipedia, so we won't guess who they are.",
-      "place": "We couldn't find a reliable match for this place on Wikipedia.",
-      "org": "We couldn't find a reliable match for this organisation on Wikipedia.",
-      "event": "We couldn't find a reliable match for this event on Wikipedia."
+      "person": "We can't tell with confidence who this is, so we won't guess.",
+      "place": "We can't tell with confidence which place this is.",
+      "org": "We can't tell with confidence which organisation this is.",
+      "event": "We can't tell with confidence which event this is."
     },
     "paragraphTitle": "In simple words",
     "demoNote": "Demo mode: these explanations are placeholders. Add GEMINI_API_KEY to .env.local for real ones.",
@@ -435,12 +431,13 @@
       "unavailable": "Smart Assist isn't set up yet.",
       "off": "Smart Assist is off for this document.",
       "empty": "Nothing to explain here.",
-      "busy": "Wikipedia is busy right now. Try again in a moment.",
+      "busy": "The AI is busy right now. Try again in a moment.",
       "error": "That didn't work. Please try again.",
       "aiBusy": "The AI is very busy right now. Try again in a moment."
     },
     "sources": "Sources:",
-    "sourceGoogle": "From Google Search"
+    "sourceGoogle": "From Google Search",
+    "sourceAi": "Written by AI from its general knowledge. Check anything important."
   },
   "review": {
     "title": "Review",

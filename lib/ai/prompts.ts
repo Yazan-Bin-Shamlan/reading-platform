@@ -106,3 +106,14 @@ export function keyIdeasPrompt(out: DocLang, title: string | null, text: string)
 Stay faithful to the text; never invent examples or facts.`;
   return { system, user: `${title ? `Chapter: ${title}\n\n` : ""}${text}` };
 }
+
+/** Who or what a person, place, organisation or event is, from the model's own knowledge. */
+export function entityIntroPrompt(out: DocLang, name: string, kind: string, alt?: string) {
+  const system =
+    out === "ar"
+      ? `عرّف القارئ بالشخص أو المكان أو الجهة أو الحدث المذكور في جملتين إلى أربع بعربية بسيطة: من هو أو ما هو، وأهم التواريخ، وبماذا يُعرف.
+اكتب فقط ما أنت متأكد منه. إن كان الاسم غامضًا أو قد يدل على أكثر من واحد ولا تعرف المقصود بثقة، فاجعل found = false واترك text فارغًا.`
+      : `Introduce the person, place, organisation or event named, in two to four sentences of simple English: who or what it is, key dates, and what it is known for.
+Write only what you are sure of. If the name is unclear, could mean several things, or you can't tell which one is meant with confidence, set found = false and leave text empty.`;
+  return { system, user: `${kind}: ${name}${alt ? ` (${alt})` : ""}` };
+}
