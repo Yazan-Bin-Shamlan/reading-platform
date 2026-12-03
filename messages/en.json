@@ -291,7 +291,8 @@
     "missingBody": "It may have been removed, or the link belongs to someone else’s library.",
     "assistPaused": "Smart Assist paused until tomorrow — reading still works.",
     "assistLimit": "Today's Smart Assist allowance is used up — reading still works.",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "ideas": "Key ideas"
   },
   "notes": {
     "title": "Notes",
@@ -665,5 +666,26 @@
     "previewHint": "Try it: tap any marked word",
     "previewListen": "Listen to this word",
     "previewStop": "Stop"
+  },
+  "ideas": {
+    "title": "Key ideas",
+    "pages": "Pages {from}–{to}",
+    "loading": "Reading the chapter and drawing out its ideas…",
+    "loadingHint": "The first time takes 15–30 seconds; after that it opens instantly.",
+    "summary": "In short",
+    "ideasHeading": "What you gain",
+    "fromBook": "From the book · page {page}",
+    "questions": "Check yourself",
+    "aiNote": "Written by AI from this chapter; the examples are quoted from the book. Check anything important.",
+    "retry": "Try again",
+    "errors": {
+      "empty": "This part has too little text to draw ideas from (a title page or a scan).",
+      "off": "Smart Assist is turned off for this document.",
+      "limit": "You've used today's AI allowance. Key ideas will be back tomorrow.",
+      "paused": "The AI is paused until tomorrow (the daily limit was reached).",
+      "aiBusy": "The AI is busy right now. Try again in a minute.",
+      "unavailable": "The AI isn't set up on this server.",
+      "error": "Something went wrong."
+    }
   }
 }

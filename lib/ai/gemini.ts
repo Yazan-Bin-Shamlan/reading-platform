@@ -1,9 +1,11 @@
 import "server-only";
 import { ApiError, GoogleGenAI, ThinkingLevel, type GenerateContentConfig } from "@google/genai";
-import { lookupPrompt, morePrompt, pagePrompt, paragraphPrompt, type DocLang } from "./prompts";
+import { keyIdeasPrompt, lookupPrompt, morePrompt, pagePrompt, paragraphPrompt, type DocLang } from "./prompts";
 import { AiBusyError, quotaErrorFrom } from "./limits";
 import type { AiProvider, Tier } from "./provider";
 import {
+  keyIdeasJsonSchema,
+  keyIdeasSchema,
   lookupJsonSchema,
   moreJsonSchema,
   moreSchema,
@@ -113,6 +115,11 @@ export function createGemini(apiKey: string): AiProvider {
     },
     async explainParagraph(lang, text) {
       return paragraphSchema.parse(await json("smart", paragraphPrompt(lang, text), paragraphJsonSchema));
+    },
+    async keyIdeas(out, title, text) {
+      // A whole chapter: the fast model, which allows the time a long input
+      // needs (the stronger one's short timeout is for single passages).
+      return keyIdeasSchema.parse(await json("fast", keyIdeasPrompt(out, title, text), keyIdeasJsonSchema));
     },
     async speak(text, voice) {
       try {

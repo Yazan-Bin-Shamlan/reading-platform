@@ -10,6 +10,7 @@ import {
   NotebookTabs,
   Search,
   X,
+  Lightbulb,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -45,6 +46,7 @@ import { cn } from "@/lib/utils";
 import { AnnotationActions, Floating, NoteEditor } from "./annotation-menu";
 import { AssistCard } from "./assist-card";
 import { AssistMenu, LevelPrompt } from "./assist-menu";
+import { IdeasPanel } from "./ideas-panel";
 import { NotesPanel } from "./notes-panel";
 import { PdfView } from "./pdf-view";
 import { ReaderSettings, ZOOMS } from "./reader-settings";
@@ -92,7 +94,7 @@ export type ReaderProps = {
   jump?: { page: number; start: number; end: number } | null;
 };
 
-type Panel = "toc" | "notes" | "search" | "help" | null;
+type Panel = "toc" | "notes" | "search" | "help" | "ideas" | null;
 type Menu = { mode: "actions" | "note"; annotation: Annotation } | null;
 
 const TERMINAL_CHROME_Y = 72;
@@ -647,6 +649,11 @@ export function Reader(props: ReaderProps) {
           >
             <Bookmark aria-hidden className={cn(bookmark && "fill-current text-brand")} />
           </IconButton>
+          {smart.available && hasText && (
+            <IconButton label={t("ideas")} onClick={() => setPanel(panel === "ideas" ? null : "ideas")} aria-pressed={panel === "ideas"}>
+              <Lightbulb aria-hidden />
+            </IconButton>
+          )}
           {smart.available && (
             <AssistMenu
               settings={smart.settings}
@@ -880,6 +887,22 @@ export function Reader(props: ReaderProps) {
         onSaveNote={(a, note) => update({ id: a.id, note })}
         onDelete={(a) => remove(a, a.kind === "bookmark" ? tn("bookmarkRemoved") : tn("highlightDeleted"))}
         onExport={exportNotes}
+      />
+      <IdeasPanel
+        open={panel === "ideas"}
+        onOpenChange={(o) => setPanel(o ? "ideas" : null)}
+        side={side}
+        docId={docId}
+        page={current}
+        pageCount={numPages}
+        toc={toc}
+        bookLang={language}
+        onJump={(at) => {
+          setPanel(null);
+          view.current?.goTo(at.page, { start: at.start });
+          setFlash(at);
+          setTimeout(() => setFlash(null), 6000);
+        }}
       />
       <ShortcutsDialog open={panel === "help"} onOpenChange={(o) => setPanel(o ? "help" : null)} />
 

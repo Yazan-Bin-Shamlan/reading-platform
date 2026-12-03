@@ -75,3 +75,34 @@ export function morePrompt(lang: DocLang, text: string, context: string) {
       : "Explain the selected word or phrase more fully for a native Arabic speaker learning English: its meanings, how it is used, nuances, and its sense in this sentence. Easy English in more, simple Arabic in moreAr.";
   return { system, user: `Term: "${text}"\n\nSentence: ${context}` };
 }
+
+/** Bump when the key-ideas prompt changes, so cached chapters are redone. */
+export const IDEAS_VERSION = 1;
+
+/**
+ * The useful ideas of a chapter, each with what it gives the reader and, when
+ * the chapter has one, an example copied from it. `text` has [p.N] markers.
+ */
+export function keyIdeasPrompt(out: DocLang, title: string | null, text: string) {
+  const system =
+    out === "ar"
+      ? `أنت تساعد قارئًا على الخروج بأكبر فائدة من فصل في كتاب. اكتب بعربية معاصرة واضحة وبسيطة.
+- summary: خلاصة الفصل في جملتين أو ثلاث.
+- ideas: من ثلاث إلى خمس أهم أفكار الفصل وأنفعها. لكل فكرة:
+  - title: الفكرة في عبارة قصيرة.
+  - benefit: الفائدة العملية للقارئ: لماذا تهمه وكيف يطبقها في حياته أو عمله، بمثال تطبيقي مختصر إن أمكن.
+  - example: جملة أو جملتان منسوختان حرفيًا من نص الفصل (بلغة الكتاب الأصلية، دون تغيير أي كلمة، بحد أقصى نحو ٣٠ كلمة) توضّح الفكرة. إن لم يذكر الفصل مثالًا فاكتب "".
+  - page: رقم الصفحة من علامة [p.N] التي ورد فيها المثال.
+- questions: سؤالان أو ثلاثة قصيرة يختبر بها القارئ فهمه أو يتأمل بها ما قرأ.
+التزم بما في النص، ولا تخترع أمثلة أو معلومات.`
+      : `You help a reader get the most value out of a book chapter. Write in clear, simple English.
+- summary: the chapter in two or three sentences.
+- ideas: the three to five most important and useful ideas. For each:
+  - title: the idea in a short phrase.
+  - benefit: what the reader gains from it: why it matters and how to apply it in their own life or work, with a brief practical example where it helps.
+  - example: one or two sentences copied word for word from the chapter (in the book's own language, not a single word changed, about 30 words at most) that show the idea. If the chapter gives no example, write "".
+  - page: the page number from the [p.N] marker where the example appears.
+- questions: two or three short questions the reader can use to check their understanding or reflect.
+Stay faithful to the text; never invent examples or facts.`;
+  return { system, user: `${title ? `Chapter: ${title}\n\n` : ""}${text}` };
+}

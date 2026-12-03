@@ -132,6 +132,22 @@ export function createDemo(): AiProvider {
         examples: [`${DEMO} Another example with “${text}”.`],
       };
     },
+    async keyIdeas(out) {
+      await wait(900);
+      const ar = out === "ar";
+      return {
+        summary: `${DEMO} ${ar ? "تظهر هنا خلاصة الفصل بعد إضافة مفتاح GEMINI_API_KEY." : "The chapter's summary appears here once GEMINI_API_KEY is set."}`,
+        ideas: [
+          {
+            title: ar ? "فكرة من الفصل" : "An idea from the chapter",
+            benefit: ar ? "هنا تظهر فائدتها وكيف تطبقها." : "Its benefit, and how to apply it, appears here.",
+            example: "",
+            page: null,
+          },
+        ],
+        questions: [ar ? "ما الفكرة الأهم في هذا الفصل بالنسبة إليك؟" : "Which idea in this chapter matters most to you?"],
+      };
+    },
     async explainParagraph() {
       await wait(600);
       return {

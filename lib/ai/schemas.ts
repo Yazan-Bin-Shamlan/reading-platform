@@ -108,3 +108,37 @@ export const moreJsonSchema = {
   properties: { more: str, moreAr: str, examples: { type: "array", items: str } },
   required: ["more", "moreAr"],
 };
+
+// ── Key ideas of a chapter ─────────────────────────────────────────────
+
+export const keyIdeasSchema = z.object({
+  summary: clip(1200),
+  ideas: z
+    .array(
+      z.object({
+        title: clip(160),
+        benefit: clip(800),
+        /** A sentence copied from the chapter that shows the idea, or "" when it has none. */
+        example: clip(500).default(""),
+        /** The [p.N] marker the example came from. */
+        page: z.number().int().nullable().optional(),
+      }),
+    )
+    .default([])
+    .transform((i) => i.filter((x) => x.title && x.benefit).slice(0, 5)),
+  questions: z.array(clip(300)).default([]).transform((q) => q.filter(Boolean).slice(0, 3)),
+});
+export type KeyIdeas = z.infer<typeof keyIdeasSchema>;
+
+export const keyIdeasJsonSchema = {
+  type: "object",
+  properties: {
+    summary: str,
+    ideas: {
+      type: "array",
+      items: { type: "object", properties: { title: str, benefit: str, example: str, page: { type: "integer" } }, required: ["title", "benefit", "example"] },
+    },
+    questions: { type: "array", items: str },
+  },
+  required: ["summary", "ideas", "questions"],
+};
