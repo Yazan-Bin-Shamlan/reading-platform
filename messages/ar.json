@@ -176,7 +176,14 @@
     "margins": "الهوامش",
     "alignment": "المحاذاة",
     "justified": "ضبط الطرفين",
-    "ragged": "طبيعية"
+    "ragged": "طبيعية",
+    "arabicFont": "الخط العربي",
+    "arabicFonts": {
+      "naskh": "نسخ",
+      "amiri": "أميري",
+      "plex": "بلكس"
+    },
+    "tashkeel": "إظهار التشكيل"
   },
   "theme": {
     "label": "السمة",

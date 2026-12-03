@@ -661,7 +661,14 @@ export function Reader(props: ReaderProps) {
           )}
           {fileUrl && <ModeSwitch mode={mode} hasText={hasText} onChange={switchMode} />}
           <VoiceMenu aiAvailable={props.aiSpeech} lang={language ?? (uiRtl ? "ar" : "en")} />
-          <ReaderSettings mode={mode} prefs={prefs} onPrefs={setPrefs} zoom={zoom} onZoom={setZoom} />
+          <ReaderSettings
+            mode={mode}
+            prefs={prefs}
+            onPrefs={setPrefs}
+            zoom={zoom}
+            onZoom={setZoom}
+            arabic={language === "ar" || direction === "rtl" || direction === "mixed"}
+          />
         </div>
         {mode === "reading" && textStatus === "garbled" && (
           <div className="border-t bg-muted/60 px-4 py-2 text-center text-xs text-muted-foreground">

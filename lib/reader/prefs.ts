@@ -3,12 +3,11 @@ import { z } from "zod";
 export const readerFonts = ["serif", "classic", "sans"] as const;
 export type ReaderFont = (typeof readerFonts)[number];
 
-/** Latin face first; Arabic text falls through to the Arabic face (see lib/fonts.ts). */
-export const fontStacks: Record<ReaderFont, string> = {
-  serif: "var(--stack-serif)",
-  classic: "var(--stack-classic)",
-  sans: "var(--stack-ui)",
-};
+export const arabicFonts = ["naskh", "amiri", "plex"] as const;
+export type ArabicFont = (typeof arabicFonts)[number];
+
+/** Latin face first; Arabic text falls through to the chosen Arabic face (see lib/fonts.ts). */
+export const readingFont = (font: ReaderFont, arabic: ArabicFont) => `var(--stack-${font}-${arabic})`;
 
 export const readerPrefsSchema = z.object({
   mode: z.enum(["original", "reading"]),
@@ -21,6 +20,10 @@ export const readerPrefsSchema = z.object({
   /** Side margins, 0 (none) to 3 (wide). */
   margin: z.number().int().min(0).max(3),
   justify: z.boolean(),
+  /** The face for Arabic text in Reading mode. */
+  arabicFont: z.enum(arabicFonts),
+  /** Show Arabic diacritics (tashkeel) in Reading mode. */
+  tashkeel: z.boolean(),
 });
 export type ReaderPrefs = z.infer<typeof readerPrefsSchema>;
 
@@ -32,6 +35,8 @@ export const defaultReaderPrefs: ReaderPrefs = {
   width: 34,
   margin: 1,
   justify: false,
+  arabicFont: "naskh",
+  tashkeel: true,
 };
 
 export const marginPx = [8, 20, 40, 72] as const;

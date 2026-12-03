@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 import { Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { usePageText, type PageData } from "@/hooks/use-page-text";
-import { fontStacks, marginPx, type ReaderPrefs } from "@/lib/reader/prefs";
+import { marginPx, readingFont, type ReaderPrefs } from "@/lib/reader/prefs";
+import { stripMarks, toOriginal, toShown } from "@/lib/text/tashkeel";
 import { isProgrammaticScroll, scrollWindowTo, TOP_INSET } from "@/lib/reader/scroll";
 import { cn } from "@/lib/utils";
 import type { Anchor, ViewProps } from "./types";
@@ -175,19 +176,30 @@ export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, la
   }, [paras, n]);
 
   // ── DOM ↔ text positions ────────────────────────────────────────────
+  // Each span shows page text from data-o, data-n characters long. With
+  // tashkeel hidden it shows them without their marks, so positions inside
+  // it are converted (lib/text/tashkeel.ts).
+  const hideMarks = !prefs.tashkeel;
+  const spanText = (span: HTMLElement) => {
+    const o = Number(span.dataset.o);
+    return pagesRef.current.get(Number(span.dataset.p))?.text.slice(o, o + Number(span.dataset.n)) ?? "";
+  };
+  const shownAt = (span: HTMLElement, i: number) => (hideMarks ? toShown(spanText(span), i) : i);
+  const originalAt = (span: HTMLElement, j: number) => (hideMarks ? toOriginal(spanText(span), j) : j);
+
   function rangesOn(page: number, start: number, end: number): Range[] {
     const out: Range[] = [];
     root.current?.querySelectorAll<HTMLElement>(`[data-p="${page}"]`).forEach((span) => {
       const node = span.firstChild;
       if (!node) return;
       const o = Number(span.dataset.o);
-      const len = node.textContent?.length ?? 0;
+      const len = Number(span.dataset.n);
       const s = Math.max(start, o);
       const e = Math.min(end, o + len);
       if (s >= e) return;
       const r = document.createRange();
-      r.setStart(node, s - o);
-      r.setEnd(node, e - o);
+      r.setStart(node, shownAt(span, s - o));
+      r.setEnd(node, shownAt(span, e - o));
       out.push(r);
     });
     return out;
@@ -215,13 +227,13 @@ export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, la
       const el = node.nodeType === Node.TEXT_NODE ? node.parentElement : (node as Element);
       const span = el?.closest<HTMLElement>("[data-o]");
       if (span) {
-        return { page: Number(span.dataset.p), offset: Number(span.dataset.o) + (node.nodeType === Node.TEXT_NODE ? offset : 0) };
+        return { page: Number(span.dataset.p), offset: Number(span.dataset.o) + (node.nodeType === Node.TEXT_NODE ? originalAt(span, offset) : 0) };
       }
       // An element boundary: use the nearest text span before it.
       const before = node.childNodes[offset - 1] ?? el;
       const spans = before instanceof Element ? before.querySelectorAll<HTMLElement>("[data-o]") : null;
       const last = spans?.[spans.length - 1];
-      return last ? { page: Number(last.dataset.p), offset: Number(last.dataset.o) + (last.textContent?.length ?? 0) } : null;
+      return last ? { page: Number(last.dataset.p), offset: Number(last.dataset.o) + Number(last.dataset.n) } : null;
     },
     ranges: rangesOn,
     pageText: (page) => pagesRef.current.get(page)?.text ?? null,
@@ -264,9 +276,11 @@ export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, la
         dir={docDir}
         className={cn("reflow mx-auto [overflow-anchor:none]", prefs.justify && "reflow-justify")}
         style={{
-          fontFamily: fontStacks[prefs.font],
-          fontSize: prefs.size,
-          lineHeight: prefs.lineHeight,
+          fontFamily: readingFont(prefs.font, prefs.arabicFont),
+          // Arabic letters look smaller than Latin ones at the same size, and
+          // harakat need room between lines.
+          fontSize: lang === "ar" ? Math.round(prefs.size * 1.12) : prefs.size,
+          lineHeight: lang === "ar" ? Math.min(2.4, prefs.lineHeight + 0.2) : prefs.lineHeight,
           maxWidth: `calc(${prefs.width}em + ${marginPx[prefs.margin] * 2}px)`,
           paddingInline: marginPx[prefs.margin],
         }}
@@ -277,8 +291,8 @@ export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, la
               {i > 0 && " "}
               {seg.mark && <span data-page-mark={seg.page} />}
               {seg.text && (
-                <span data-p={seg.page} data-o={seg.s}>
-                  {seg.text}
+                <span data-p={seg.page} data-o={seg.s} data-n={seg.text.length}>
+                  {hideMarks ? stripMarks(seg.text) : seg.text}
                 </span>
               )}
             </Fragment>

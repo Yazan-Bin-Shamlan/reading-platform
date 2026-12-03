@@ -176,7 +176,14 @@
     "margins": "Margins",
     "alignment": "Alignment",
     "justified": "Justified",
-    "ragged": "Natural"
+    "ragged": "Natural",
+    "arabicFont": "Arabic font",
+    "arabicFonts": {
+      "naskh": "Naskh",
+      "amiri": "Amiri",
+      "plex": "Plex"
+    },
+    "tashkeel": "Show tashkeel"
   },
   "theme": {
     "label": "Theme",

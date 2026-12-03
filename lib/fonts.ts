@@ -1,4 +1,5 @@
 import {
+  Amiri,
   Geist,
   Geist_Mono,
   IBM_Plex_Sans_Arabic,
@@ -33,7 +34,14 @@ export const naskh = Noto_Naskh_Arabic({
   preload: false,
 });
 
-export const fontVariables = [uiLatin, uiArabic, mono, literata, sourceSerif, naskh]
+export const amiri = Amiri({
+  subsets: ["arabic"],
+  weight: ["400", "700"],
+  variable: "--font-amiri",
+  preload: false,
+});
+
+export const fontVariables = [uiLatin, uiArabic, mono, literata, sourceSerif, naskh, amiri]
   .map((f) => f.variable)
   .join(" ");
 
@@ -51,9 +59,20 @@ function stack(fonts: Font[], generic: string) {
   return [...lists.map((l) => l[0]), ...lists.flatMap((l) => l.slice(1)), generic].join(", ");
 }
 
+// The reader pairs a Latin face with an Arabic one: --stack-<latin>-<arabic>
+// (see readingFont in lib/reader/prefs.ts).
+const latinFaces = { serif: [literata, "Georgia, serif"], classic: [sourceSerif, "Georgia, serif"], sans: [uiLatin, "ui-sans-serif, system-ui, sans-serif"] } as const;
+const arabicFaces = { naskh, amiri, plex: uiArabic };
+const readingStacks = Object.fromEntries(
+  Object.entries(latinFaces).flatMap(([l, [latin, generic]]) =>
+    Object.entries(arabicFaces).map(([a, arabic]) => [`--stack-${l}-${a}`, stack([latin, arabic], generic)]),
+  ),
+);
+
 /** Set on <html>; app/globals.css and the reader refer to them. */
 export const fontStacks = {
   "--stack-ui": stack([uiLatin, uiArabic], "ui-sans-serif, system-ui, sans-serif"),
   "--stack-serif": stack([literata, naskh], "Georgia, serif"),
   "--stack-classic": stack([sourceSerif, naskh], "Georgia, serif"),
+  ...readingStacks,
 } as React.CSSProperties;

@@ -5,11 +5,12 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTheme } from "@/hooks/use-theme";
 import { themes, type Theme } from "@/lib/preferences/themes";
-import { fontStacks, readerFonts, type ReaderPrefs } from "@/lib/reader/prefs";
+import { arabicFonts, readerFonts, readingFont, type ReaderPrefs } from "@/lib/reader/prefs";
 import { cn } from "@/lib/utils";
 
 const themeSwatch: Record<Theme, string> = {
@@ -63,12 +64,15 @@ export function ReaderSettings({
   onPrefs,
   zoom,
   onZoom,
+  arabic = false,
 }: {
   mode: ReaderPrefs["mode"];
   prefs: ReaderPrefs;
   onPrefs: (p: Partial<ReaderPrefs>) => void;
   zoom: number;
   onZoom: (z: number) => void;
+  /** The document has Arabic text: offer the Arabic font and tashkeel. */
+  arabic?: boolean;
 }) {
   const t = useTranslations("settings");
   const tTheme = useTranslations("theme");
@@ -137,7 +141,7 @@ export function ReaderSettings({
                       prefs.font === f && "border-brand bg-accent",
                     )}
                   >
-                    <span className="text-lg leading-tight" style={{ fontFamily: fontStacks[f] }}>
+                    <span className="text-lg leading-tight" style={{ fontFamily: readingFont(f, prefs.arabicFont) }}>
                       {rtl ? "أب" : "Aa"}
                     </span>
                     <span className="text-muted-foreground">{t(`fonts.${f}`)}</span>
@@ -146,6 +150,41 @@ export function ReaderSettings({
                 ))}
               </div>
             </Row>
+            {arabic && (
+              <>
+                <Row label={t("arabicFont")}>
+                  <div className="grid grid-cols-3 gap-2">
+                    {arabicFonts.map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        onClick={() => onPrefs({ arabicFont: f })}
+                        aria-pressed={prefs.arabicFont === f}
+                        className={cn(
+                          "relative flex h-14 flex-col items-center justify-center rounded-lg border text-xs transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                          prefs.arabicFont === f && "border-brand bg-accent",
+                        )}
+                      >
+                        <span lang="ar" className="text-xl leading-tight" style={{ fontFamily: readingFont(prefs.font, f) }}>
+                          أبجد
+                        </span>
+                        <span className="text-muted-foreground">{t(`arabicFonts.${f}`)}</span>
+                        {prefs.arabicFont === f && <Check aria-hidden className="absolute end-1.5 top-1.5 size-3 text-brand" />}
+                      </button>
+                    ))}
+                  </div>
+                </Row>
+                <label className="flex items-center justify-between gap-3 text-sm">
+                  <span>
+                    {t("tashkeel")}
+                    <span lang="ar" className="ms-2 text-muted-foreground" style={{ fontFamily: readingFont(prefs.font, prefs.arabicFont) }}>
+                      {prefs.tashkeel ? "كَتَبَ" : "كتب"}
+                    </span>
+                  </span>
+                  <Switch checked={prefs.tashkeel} onCheckedChange={(tashkeel) => onPrefs({ tashkeel })} />
+                </label>
+              </>
+            )}
             <Row label={t("size")}>
               <Stepper
                 label={t("size")}
