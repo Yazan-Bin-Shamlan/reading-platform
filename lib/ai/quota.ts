@@ -119,6 +119,22 @@ export async function runAi<T>(tier: Tier, userId: string, call: (ai: AiProvider
   }
 }
 
+/**
+ * For a paid call made outside the AI queue (a web search): whether today's
+ * caps allow one more, overall (`dailyLimit` for `model`) and for this reader,
+ * and if so counts it.
+ */
+export async function takeAllowance(model: string, userId: string, dailyLimit: number): Promise<boolean> {
+  const day = quotaDay();
+  const [usage, mine] = await Promise.all([
+    db.aiUsage.findUnique({ where: { day_model: { day, model } } }),
+    db.aiUserUsage.findUnique({ where: { userId_day: { userId, day } } }),
+  ]);
+  if ((usage?.requests ?? 0) >= dailyLimit || (mine?.requests ?? 0) >= USER_DAILY_LIMIT) return false;
+  await count(model, userId);
+  return true;
+}
+
 /** Whether this reader has used their share of requests for today. */
 export async function userLimitReached(userId: string) {
   const row = await db.aiUserUsage.findUnique({ where: { userId_day: { userId, day: quotaDay() } } });

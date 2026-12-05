@@ -216,7 +216,7 @@ function SearchSuggestions({ html }: { html: string }) {
   );
 }
 
-/** A person, place, organisation or event: who or what it is (Google Search, or the AI's own knowledge), and why it's mentioned. */
+/** A person, place, organisation or event: who or what it is (a web search, or the AI's own knowledge), and why it's mentioned. */
 function EntityBody({ term, explainLang }: { term: Term; explainLang: ExplainLang }) {
   const t = useTranslations("assist");
   const uiAr = useLocale() === "ar";
@@ -229,8 +229,9 @@ function EntityBody({ term, explainLang }: { term: Term; explainLang: ExplainLan
       const res = await fetch(`/api/assist/entity?${new URLSearchParams({ name, kind, alt, out: uiAr ? "ar" : "en" })}`);
       return (await res.json().catch(() => ({ status: "error" }))) as {
         status: string;
-        source?: "google" | "ai";
-        google?: GroundedEntity | null;
+        source?: "deepseek" | "google" | "ai";
+        /** A web search's answer, with its sources. */
+        searched?: (Omit<GroundedEntity, "suggestions"> & { suggestions?: string | null }) | null;
         text?: string;
         until?: string;
       };
@@ -238,7 +239,7 @@ function EntityBody({ term, explainLang }: { term: Term; explainLang: ExplainLan
     staleTime: Infinity,
     retry: false,
   });
-  const g = q.data?.google;
+  const g = q.data?.searched;
   const text = q.data?.text;
   const showEn = explainLang !== "ar";
   const showAr = explainLang !== "en";
@@ -296,7 +297,7 @@ function EntityBody({ term, explainLang }: { term: Term; explainLang: ExplainLan
       )}
 
       {g ? (
-        <p className="text-[0.7rem] text-muted-foreground">{t("sourceGoogle")}</p>
+        <p className="text-[0.7rem] text-muted-foreground">{t(q.data?.source === "deepseek" ? "sourceWeb" : "sourceGoogle")}</p>
       ) : (
         text && <p className="text-[0.7rem] text-muted-foreground">{t("sourceAi")}</p>
       )}

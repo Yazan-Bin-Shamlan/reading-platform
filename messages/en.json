@@ -437,6 +437,7 @@
     },
     "sources": "Sources:",
     "sourceGoogle": "From Google Search",
+    "sourceWeb": "From a web search by DeepSeek AI. Check anything important.",
     "sourceAi": "Written by AI from its general knowledge. Check anything important."
   },
   "review": {
