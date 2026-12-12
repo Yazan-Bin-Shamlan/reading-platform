@@ -139,6 +139,14 @@ export function createDemo(): AiProvider {
         text: `${DEMO} ${out === "ar" ? `يظهر هنا تعريف بـ«${name}» بعد إضافة مفتاح GEMINI_API_KEY.` : `An introduction to “${name}” appears here once GEMINI_API_KEY is set.`}`,
       };
     },
+    async introFromResults(out, name, _kind, _alt, results) {
+      await wait(500);
+      return {
+        found: results.length > 0,
+        text: `${DEMO} ${out === "ar" ? `تعريف بـ«${name}» من نتائج البحث.` : `An introduction to “${name}” from the search results.`}`,
+        sources: results.length ? [1] : [],
+      };
+    },
     async keyIdeas(out) {
       await wait(900);
       const ar = out === "ar";

@@ -117,3 +117,20 @@ export function entityIntroPrompt(out: DocLang, name: string, kind: string, alt?
 Write only what you are sure of. If the name is unclear, could mean several things, or you can't tell which one is meant with confidence, set found = false and leave text empty.`;
   return { system, user: `${kind}: ${name}${alt ? ` (${alt})` : ""}` };
 }
+
+/** A web search result handed to the model: what the search engine returned for one page. */
+export type SearchResult = { title: string; url: string; content: string };
+
+/** The same introduction, written only from numbered web search results. */
+export function sourcedIntroPrompt(out: DocLang, name: string, kind: string, alt: string | undefined, results: SearchResult[]) {
+  const system =
+    out === "ar"
+      ? `ستصلك نتائج بحث في الويب مرقّمة. عرّف القارئ بالشخص أو المكان أو الجهة أو الحدث المذكور في جملتين إلى أربع بعربية بسيطة: من هو أو ما هو، وأهم التواريخ، وبماذا يُعرف.
+اعتمد على النتائج فقط، ولا تضف شيئًا لا تذكره. في sources ضع أرقام النتائج التي أخذت منها.
+إن لم تتحدث النتائج بوضوح عن المقصود (اسم آخر، أو أكثر من واحد بالاسم نفسه ولا يُعرف المقصود) فاجعل found = false واترك text فارغًا.`
+      : `You get numbered web search results. Introduce the person, place, organisation or event named in two to four sentences of simple English: who or what it is, key dates, and what it is known for.
+Use only the results; add nothing they don't say. In sources, list the numbers of the results you used.
+If the results don't clearly describe the one named (another subject, or several with that name and no way to tell which), set found = false and leave text empty.`;
+  const list = results.map((r, i) => `[${i + 1}] ${r.title}\n${r.url}\n${r.content}`).join("\n\n");
+  return { system, user: `${kind}: ${name}${alt ? ` (${alt})` : ""}\n\n${list}` };
+}

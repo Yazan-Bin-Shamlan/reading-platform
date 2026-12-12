@@ -1,6 +1,6 @@
 import "server-only";
 import { ApiError, GoogleGenAI, ThinkingLevel, type GenerateContentConfig } from "@google/genai";
-import { entityIntroPrompt, keyIdeasPrompt, lookupPrompt, morePrompt, pagePrompt, paragraphPrompt, type DocLang } from "./prompts";
+import { entityIntroPrompt, keyIdeasPrompt, sourcedIntroPrompt, lookupPrompt, morePrompt, pagePrompt, paragraphPrompt, type DocLang } from "./prompts";
 import { AiBusyError, quotaErrorFrom } from "./limits";
 import type { AiProvider, Tier } from "./provider";
 import {
@@ -16,6 +16,8 @@ import {
   paragraphJsonSchema,
   paragraphSchema,
   rawTermSchema,
+  sourcedIntroJsonSchema,
+  sourcedIntroSchema,
   type RawTerm,
 } from "./schemas";
 
@@ -127,6 +129,9 @@ export function createGemini(apiKey: string): AiProvider {
     },
     async describeEntity(out, name, kind, alt) {
       return entityIntroSchema.parse(await json("smart", entityIntroPrompt(out, name, kind, alt), entityIntroJsonSchema));
+    },
+    async introFromResults(out, name, kind, alt, results) {
+      return sourcedIntroSchema.parse(await json("smart", sourcedIntroPrompt(out, name, kind, alt, results), sourcedIntroJsonSchema));
     },
     async searchEntity(out, name, kind, alt) {
       const system =

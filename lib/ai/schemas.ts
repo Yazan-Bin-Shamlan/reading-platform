@@ -157,3 +157,15 @@ export const entityIntroJsonSchema = {
   properties: { found: { type: "boolean" }, text: str },
   required: ["found", "text"],
 };
+
+/** An introduction written from web search results, with the numbers of the results it used. */
+export const sourcedIntroSchema = entityIntroSchema.extend({
+  sources: z.array(z.number().int().min(1).max(20)).max(10).catch([]).default([]),
+});
+export type SourcedIntro = z.infer<typeof sourcedIntroSchema>;
+
+export const sourcedIntroJsonSchema = {
+  type: "object",
+  properties: { found: { type: "boolean" }, text: str, sources: { type: "array", items: { type: "integer" } } },
+  required: ["found", "text", "sources"],
+};

@@ -1,7 +1,7 @@
 import "server-only";
 import { isLocalMode } from "@/lib/mode";
-import type { DocLang } from "./prompts";
-import type { EntityIntro, KeyIdeas, MoreExplanation, ParagraphExplanation, RawTerm } from "./schemas";
+import type { DocLang, SearchResult } from "./prompts";
+import type { EntityIntro, KeyIdeas, SourcedIntro, MoreExplanation, ParagraphExplanation, RawTerm } from "./schemas";
 
 /** Which model a call uses: fast for page analysis and lookups, smart for longer explanations, speech for reading aloud. */
 export type Tier = "fast" | "smart" | "speech";
@@ -22,6 +22,8 @@ export interface AiProvider {
   keyIdeas(out: DocLang, title: string | null, text: string): Promise<KeyIdeas>;
   /** Who or what a name is, from the model's own knowledge, written in `out`. */
   describeEntity(out: DocLang, name: string, kind: string, alt?: string): Promise<EntityIntro>;
+  /** The same, written only from web search results; `sources` are the 1-based numbers of the results used. */
+  introFromResults(out: DocLang, name: string, kind: string, alt: string | undefined, results: SearchResult[]): Promise<SourcedIntro>;
   /**
    * A short introduction to a person, place, organisation or event, written
    * from a Google Search (Gemini's grounding), with its sources and Google's
