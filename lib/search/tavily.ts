@@ -17,6 +17,26 @@ export class TavilyError extends Error {
   }
 }
 
+/** Sites left out of the search: Wikipedia and its mirrors, fan wikis, social media and document dumps. */
+const EXCLUDED = [
+  "wikipedia.org",
+  "wikiwand.com",
+  "wikiquote.org",
+  "wikimedia.org",
+  "wikidata.org",
+  "fandom.com",
+  "scribd.com",
+  "facebook.com",
+  "instagram.com",
+  "tiktok.com",
+  "x.com",
+  "twitter.com",
+  "pinterest.com",
+  "quora.com",
+  "reddit.com",
+  "youtube.com",
+];
+
 /** Words that steer the search to the right kind of thing. */
 const HINT: Record<string, string> = { person: "biography", place: "place", org: "organization", event: "historical event" };
 
@@ -30,7 +50,7 @@ export async function searchWeb(name: string, kind: string, alt?: string): Promi
   const res = await fetch(ENDPOINT, {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ query, search_depth: "basic", topic: "general", max_results: MAX_RESULTS, chunks_per_source: 2 }),
+    body: JSON.stringify({ query, search_depth: "basic", topic: "general", max_results: MAX_RESULTS, chunks_per_source: 2, exclude_domains: EXCLUDED }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
     cache: "no-store",
   });

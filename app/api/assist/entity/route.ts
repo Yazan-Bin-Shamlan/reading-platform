@@ -26,7 +26,7 @@ let deepseekDownUntil = 0;
 /** Tavily searches a day for everyone together: the free plan has 1,000 a month. */
 const TAVILY_DAILY_LIMIT = Number(process.env.TAVILY_DAILY_LIMIT) || 40;
 /** Bumped when the intro-from-results prompt changes. */
-const TAVILY_VERSION = 1;
+const TAVILY_VERSION = 3;
 let tavilyDownUntil = 0;
 
 const cacheKey = (...parts: (string | number)[]) => createHash("sha256").update(parts.join("\u0000")).digest("hex");
@@ -144,7 +144,7 @@ async function fromTavily(ai: AiProvider, userId: string, out: Out, name: string
   const hit = await cachedEntity<SearchedEntity>(key);
   if (hit !== undefined) return hit ?? undefined;
 
-  const resultsKey = cacheKey("tavily-results", kind, name, alt ?? "");
+  const resultsKey = cacheKey("tavily-results", TAVILY_VERSION, kind, name, alt ?? "");
   const saved = await db.explainCache.findUnique({
     where: { key: resultsKey },
   });
