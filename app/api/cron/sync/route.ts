@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { isLocalMode } from "@/lib/mode";
+import { interestIds } from "@/lib/interests";
+import { recommend } from "@/lib/sources/recommend";
 import { syncGutenberg, syncSource, type SyncedSource } from "@/lib/sources/sync";
 
 export const maxDuration = 300;
@@ -21,5 +23,7 @@ export async function GET(req: NextRequest) {
   const sources: SyncedSource[] = only === "doab" || only === "arxiv" ? [only] : only ? [] : ["doab", "arxiv"];
   for (const s of sources) results.push(await syncSource(s, 120_000 / sources.length));
   await db.sourceCache.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+  // Fill the suggested-books cache, so readers' home pages don't wait on the sources.
+  if (!only) for (const id of interestIds) await recommend(id, "ar").catch(() => null);
   return NextResponse.json({ results });
 }

@@ -2,6 +2,7 @@
 // scanning library marked "not in copyright" and published by 1930 (public
 // domain in the US). Licenses that uploaders set themselves are left out: too
 // many are wrong.
+import { archiveFilter } from "./categories";
 import { personName } from "./gutenberg";
 import type { CatalogRecord, SearchQuery } from "./types";
 
@@ -51,6 +52,7 @@ export function iaSearchUrl(q: SearchQuery) {
   ];
   const term = escape(q.query);
   if (term) parts.unshift(`(${term})`);
+  if (q.category) parts.push(archiveFilter(q.category));
   const params = new URLSearchParams({ q: parts.join(" AND "), rows: "20", page: String(q.page), output: "json" });
   for (const f of FIELDS) params.append("fl[]", f);
   params.append("sort[]", "downloads desc");

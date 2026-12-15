@@ -2,6 +2,7 @@
 // Arabic books that NYU has researched and believes to be in the public
 // domain. Searched live through the DLTS Viewer API. The books are scans.
 import { MAX_UPLOAD_BYTES } from "@/lib/limits";
+import { acoFilter } from "./categories";
 import type { CatalogRecord, SearchQuery } from "./types";
 
 export type AcoDoc = {
@@ -29,6 +30,7 @@ export function acoUrl(q: SearchQuery) {
     start: String((q.page - 1) * ACO_ROWS),
     fq: "sm_collection_code:aco",
   });
+  if (q.category) params.append("fq", acoFilter(q.category));
   return `${BASE}?${params}`;
 }
 

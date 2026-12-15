@@ -72,6 +72,8 @@ model Profile {
   /// 0 (few highlights) … 100 (many).
   assistDensity Int           @default(50)
   explainLang   ExplainLang   @default(both)
+  /// Reading interests (lib/interests.ts), asked for once; empty = not asked yet.
+  interests     String[]      @default([])
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 

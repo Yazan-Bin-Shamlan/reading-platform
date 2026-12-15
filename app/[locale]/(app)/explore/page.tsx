@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { ExploreView, type ExploreFilters } from "@/components/explore/explore-view";
 import { toCard } from "@/lib/sources/card";
 import { PageHeader } from "@/components/shell/page-header";
+import { isInterest } from "@/lib/interests";
 import { shelves } from "@/lib/sources/explore";
 import { sourceIds, type SourceId } from "@/lib/sources/types";
 
@@ -20,9 +21,10 @@ export default async function ExplorePage({ searchParams }: PageProps<"/[locale]
     lang: one(q.lang) === "ar" || one(q.lang) === "en" ? (one(q.lang) as "ar" | "en") : "",
     type: one(q.type) === "book" || one(q.type) === "paper" ? (one(q.type) as "book" | "paper") : "",
     source: (sourceIds as readonly string[]).includes(one(q.source)) ? (one(q.source) as SourceId) : "",
+    category: isInterest(one(q.category)) ? (one(q.category) as ExploreFilters["category"]) : "",
   };
   // Shelves only on the Explore home; they're cached for a day.
-  const searching = Boolean(filters.q || filters.lang || filters.type || filters.source);
+  const searching = Boolean(filters.q || filters.lang || filters.type || filters.source || filters.category);
   const rows = searching ? [] : await shelves();
 
   return (

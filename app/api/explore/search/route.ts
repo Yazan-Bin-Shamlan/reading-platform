@@ -1,3 +1,4 @@
+import { isInterest, type InterestId } from "@/lib/interests";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -13,8 +14,9 @@ export async function GET(req: NextRequest) {
   const sources = (q.get("source") ?? "").split(",").filter((s): s is SourceId => (sourceIds as readonly string[]).includes(s));
   const page = Math.min(50, Math.max(1, Number(q.get("page")) || 1));
   const query = (q.get("q") ?? "").trim().slice(0, 200);
+  const category = isInterest(q.get("category")) ? (q.get("category") as InterestId) : undefined;
 
-  const result = await explore({ query, language, type, sources, page });
+  const result = await explore({ query, language, type, sources, page, category });
 
   // Mark what's already in this reader's library.
   const user = await requireUser();

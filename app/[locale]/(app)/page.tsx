@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Compass, LibraryBig } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { BookCover } from "@/components/library/book-cover";
 import { ReadingProgress } from "@/components/library/progress-label";
+import { SuggestedBooks } from "@/components/interests/suggested-books";
 import { EmptyState } from "@/components/shell/empty-state";
 import { Button } from "@/components/ui/button";
 import { UploadButton } from "@/components/upload/upload-button";
@@ -34,6 +35,9 @@ export default async function HomePage() {
           </Button>
         </EmptyState>
         <p className="-mt-8 text-center text-sm text-muted-foreground">{t("home.dropHint")}</p>
+        <div className="mt-12">
+          <SuggestedBooks userId={user.id} />
+        </div>
       </section>
     );
   }
@@ -74,6 +78,7 @@ export default async function HomePage() {
           </ul>
         </section>
       )}
+      <SuggestedBooks userId={user.id} />
     </div>
   );
 }

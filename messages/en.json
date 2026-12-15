@@ -683,5 +683,34 @@
       "unavailable": "The AI isn't set up on this server.",
       "error": "Something went wrong."
     }
+  },
+  "interests": {
+    "title": "What do you like to read about?",
+    "body": "Pick one or more, and we'll suggest free books on them. You can change them any time in Settings.",
+    "save": "Suggest books",
+    "update": "Save interests",
+    "pickOne": "Pick at least one.",
+    "error": "Couldn't save. Try again.",
+    "saved": "Your interests are saved.",
+    "suggested": "For you: {interest}",
+    "edit": "Edit your interests",
+    "settingsTitle": "Your reading interests",
+    "settingsBody": "Your home page suggests books on these.",
+    "category": "Subject",
+    "allCategories": "All subjects",
+    "items": {
+      "novels": "Novels & stories",
+      "business": "Business & money",
+      "selfDevelopment": "Self-development",
+      "history": "History & biography",
+      "religion": "Religion & thought",
+      "philosophy": "Philosophy",
+      "psychology": "Psychology",
+      "science": "Science",
+      "technology": "Technology & engineering",
+      "health": "Health & medicine",
+      "poetry": "Poetry & literature",
+      "politics": "Politics & society"
+    }
   }
 }

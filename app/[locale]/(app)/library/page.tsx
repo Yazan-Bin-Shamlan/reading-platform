@@ -1,5 +1,6 @@
 import { LibraryBig } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { SuggestedBooks } from "@/components/interests/suggested-books";
 import { LibraryView } from "@/components/library/library-view";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PageHeader } from "@/components/shell/page-header";
@@ -26,9 +27,12 @@ export default async function LibraryPage() {
       {docs.length ? (
         <LibraryView docs={docs} />
       ) : (
-        <EmptyState icon={LibraryBig} title={t("library.emptyTitle")} body={t("library.emptyBody")}>
-          <UploadButton size="lg">{t("home.uploadCta")}</UploadButton>
-        </EmptyState>
+        <>
+          <EmptyState icon={LibraryBig} title={t("library.emptyTitle")} body={t("library.emptyBody")}>
+            <UploadButton size="lg">{t("home.uploadCta")}</UploadButton>
+          </EmptyState>
+          {user && <SuggestedBooks userId={user.id} />}
+        </>
       )}
     </>
   );

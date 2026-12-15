@@ -7,11 +7,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePathname, useRouter } from "@/i18n/navigation";
+import { interestIds, type InterestId } from "@/lib/interests";
 import type { SourceStatus } from "@/lib/sources/explore";
 import { sourceIds, type SourceId } from "@/lib/sources/types";
 import { ItemCard, Shelf, type ExploreItem } from "./item-card";
 
-export type ExploreFilters = { q: string; lang: "" | "ar" | "en"; type: "" | "book" | "paper"; source: "" | SourceId };
+export type ExploreFilters = { q: string; lang: "" | "ar" | "en"; type: "" | "book" | "paper"; source: "" | SourceId; category: "" | InterestId };
 
 type Page = { items: ExploreItem[]; status: SourceStatus[]; more: boolean };
 
@@ -43,12 +44,13 @@ function HindawiCard() {
 
 export function ExploreView({ filters, shelves }: { filters: ExploreFilters; shelves: { id: string; items: ExploreItem[] }[] }) {
   const t = useTranslations("explore");
+  const tInterests = useTranslations("interests");
   const router = useRouter();
   const pathname = usePathname();
   const uiAr = useLocale() === "ar";
   const [draft, setDraft] = useState(filters.q);
-  const searching = Boolean(filters.q || filters.lang || filters.type || filters.source);
-  const arabicBooks = filters.lang !== "en" && filters.type !== "paper" && !filters.source;
+  const searching = Boolean(filters.q || filters.lang || filters.type || filters.source || filters.category);
+  const arabicBooks = filters.lang !== "en" && filters.type !== "paper" && !filters.source && !filters.category;
 
   const go = (next: Partial<ExploreFilters>) => {
     const f = { ...filters, ...next };
@@ -66,6 +68,7 @@ export function ExploreView({ filters, shelves }: { filters: ExploreFilters; she
       if (filters.lang) params.set("lang", filters.lang);
       if (filters.type) params.set("type", filters.type);
       if (filters.source) params.set("source", filters.source);
+      if (filters.category) params.set("category", filters.category);
       const res = await fetch(`/api/explore/search?${params}`);
       if (!res.ok) throw new Error(String(res.status));
       return (await res.json()) as Page;
@@ -122,6 +125,19 @@ export function ExploreView({ filters, shelves }: { filters: ExploreFilters; she
           <ToggleGroupItem value="book">{t("books")}</ToggleGroupItem>
           <ToggleGroupItem value="paper">{t("papers")}</ToggleGroupItem>
         </ToggleGroup>
+        <select
+          value={filters.category}
+          onChange={(e) => go({ category: e.target.value as ExploreFilters["category"] })}
+          aria-label={tInterests("category")}
+          className="h-8 rounded-lg border bg-background px-2 text-sm"
+        >
+          <option value="">{tInterests("allCategories")}</option>
+          {interestIds.map((id) => (
+            <option key={id} value={id}>
+              {tInterests(`items.${id}`)}
+            </option>
+          ))}
+        </select>
         <select
           value={filters.source}
           onChange={(e) => go({ source: e.target.value as ExploreFilters["source"] })}

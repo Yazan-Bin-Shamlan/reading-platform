@@ -1,3 +1,4 @@
+import type { InterestId } from "@/lib/interests";
 import type { ItemType } from "@/lib/library/schemas";
 
 export const sourceIds = ["gutenberg", "doab", "openalex", "arxiv", "aco", "archive", "europepmc"] as const;
@@ -37,6 +38,8 @@ export type SearchQuery = {
   query: string;
   language?: "ar" | "en";
   type?: "book" | "paper";
+  /** A reading interest: only items on that subject (see lib/sources/categories.ts). */
+  category?: InterestId;
   page: number;
 };
 
