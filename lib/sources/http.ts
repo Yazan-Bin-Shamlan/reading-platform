@@ -79,7 +79,15 @@ export async function sourceFetch(
     accept = "application/json",
     retries = 2,
     headers = {},
-  }: { timeoutMs?: number; accept?: string; retries?: number; headers?: Record<string, string> } = {},
+    markDownOnError = true,
+  }: {
+    timeoutMs?: number;
+    accept?: string;
+    retries?: number;
+    headers?: Record<string, string>;
+    /** False for big file downloads: one slow file shouldn't take the whole source out of search. */
+    markDownOnError?: boolean;
+  } = {},
 ): Promise<Response> {
   const host = new URL(url).host;
   for (let attempt = 0; ; attempt++) {
@@ -91,7 +99,7 @@ export async function sourceFetch(
         signal: AbortSignal.timeout(timeoutMs),
         redirect: "follow",
       }).catch((e) => {
-        markDown(host, DOWN_AFTER_FAILURE_MS);
+        if (markDownOnError) markDown(host, DOWN_AFTER_FAILURE_MS);
         throw e;
       });
     });

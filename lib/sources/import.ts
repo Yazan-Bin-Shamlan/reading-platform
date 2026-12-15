@@ -48,9 +48,13 @@ async function readCapped(res: Response, max: number): Promise<Uint8Array> {
   return out;
 }
 
+// Some sources take half a minute before the first byte of a file (ACO often does).
+const FILE_TIMEOUT_MS = 120_000;
+const PROBE_TIMEOUT_MS = 60_000;
+
 const fetchFile = async (url: string, accept: string) => {
   try {
-    return await sourceFetch(url, { accept, timeoutMs: 120_000, retries: 1 });
+    return await sourceFetch(url, { accept, timeoutMs: FILE_TIMEOUT_MS, retries: 1, markDownOnError: false });
   } catch (e) {
     throw e instanceof SourceError || e instanceof Error ? new ImportError("unavailable") : e;
   }
@@ -90,8 +94,20 @@ async function linkRemotePdf(r: CatalogRecord, size: number): Promise<string> {
 
 /** A PDF from a source, stored once (by content) and prepared like an upload. */
 async function ingestPdf(r: CatalogRecord): Promise<string> {
+  if (r.source === "aco") {
+    // ACO's listing already gave the size (fromAco keeps only files that fit;
+    // larger scans have damaged cross-reference tables, too slow to read range
+    // by range), and each request waits long for its first byte: fetch once.
+    return storePdf(r, await readCapped(await fetchFile(r.pdfUrl!, "application/pdf"), MAX_UPLOAD_BYTES));
+  }
   // Ask for the first kilobyte: is it really a PDF, and how big is it?
-  const probe = await sourceFetch(r.pdfUrl!, { accept: "application/pdf", headers: { range: "bytes=0-1023" }, retries: 1 }).catch(() => {
+  const probe = await sourceFetch(r.pdfUrl!, {
+    accept: "application/pdf",
+    headers: { range: "bytes=0-1023" },
+    retries: 1,
+    timeoutMs: PROBE_TIMEOUT_MS,
+    markDownOnError: false,
+  }).catch(() => {
     throw new ImportError("unavailable");
   });
   let bytes: Uint8Array;
@@ -99,17 +115,17 @@ async function ingestPdf(r: CatalogRecord): Promise<string> {
     const head = new Uint8Array(await probe.arrayBuffer());
     if (!new TextDecoder().decode(head).includes("%PDF-")) throw new ImportError("not-pdf");
     const total = Number(probe.headers.get("content-range")?.split("/")[1]);
-    if (total > MAX_UPLOAD_BYTES) {
-      // ACO's scans have damaged cross-reference tables: pdf.js has to read the
-      // whole file before showing a page, which is too slow range by range.
-      if (r.source === "aco") throw new ImportError("too-large");
-      return linkRemotePdf(r, total);
-    }
+    if (total > MAX_UPLOAD_BYTES) return linkRemotePdf(r, total);
     bytes = await readCapped(await fetchFile(r.pdfUrl!, "application/pdf"), MAX_UPLOAD_BYTES);
   } else {
     // The source ignored the range and is sending the whole file: keep it.
     bytes = await readCapped(probe, MAX_UPLOAD_BYTES);
   }
+  return storePdf(r, bytes);
+}
+
+/** Stores a downloaded PDF once (by content) and records it like an upload. */
+async function storePdf(r: CatalogRecord, bytes: Uint8Array): Promise<string> {
   // Some "PDF" links serve a web page instead.
   if (!new TextDecoder().decode(bytes.subarray(0, 1024)).includes("%PDF-")) throw new ImportError("not-pdf");
   const id = sha256(bytes);
