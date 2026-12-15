@@ -109,9 +109,10 @@ export async function LandingPage({ signedIn }: { signedIn: boolean }) {
             {t("sourcesTitle")}
           </h2>
           <p className="mt-3 max-w-2xl text-muted-foreground">{t("sourcesBody")}</p>
-          <ul className="mt-6 flex flex-wrap gap-2" dir="ltr">
+          {/* The list follows the page's direction; each name stays left-to-right. */}
+          <ul className="mt-6 flex flex-wrap gap-2">
             {SOURCES.map((s) => (
-              <li key={s} className="rounded-full border bg-background px-3 py-1.5 text-sm">
+              <li key={s} dir="ltr" className="rounded-full border bg-background px-3 py-1.5 text-sm">
                 {s}
               </li>
             ))}
