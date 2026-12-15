@@ -77,6 +77,15 @@ async function buildShelves(): Promise<Shelf[]> {
     stale(`shelf:${id}`, async () => (await searchSource(q.source, q)).items.slice(0, 12));
   const recent = async (source: SourceId) =>
     (await db.catalogItem.findMany({ where: { source }, orderBy: { syncedAt: "desc" }, take: 12 })).map(toRecord);
+  // Gutenberg's catalog is in ours: its best-known novels, Gutendex as a fallback until it's loaded.
+  const novels = async () => {
+    const rows = await db.catalogItem.findMany({
+      where: { source: "gutenberg", language: "en", subjects: { has: "Novels" }, popularity: { gte: 0 } },
+      orderBy: { popularity: "desc" },
+      take: 12,
+    });
+    return rows.length ? rows.map(toRecord) : live("classic-novels", { source: "gutenberg", query: "", page: 1, language: "en" });
+  };
   const monthPapers = () =>
     stale("shelf:papers-month", async () => {
       const body = await getJson<{ results: OpenAlexWork[] }>(
@@ -87,7 +96,7 @@ async function buildShelves(): Promise<Shelf[]> {
 
   const rows: [string, () => Promise<CatalogRecord[]>][] = [
     ["arabicClassics", () => live("arabic-classics", { source: "aco", query: "ديوان", page: 1 })],
-    ["classicNovels", () => live("classic-novels", { source: "gutenberg", query: "", page: 1, language: "en" })],
+    ["classicNovels", novels],
     ["arabicOldPrints", () => live("arabic-old-prints", { source: "archive", query: "", page: 1, language: "ar" })],
     ["papersMonth", monthPapers],
     ["openScience", () => live("open-science", { source: "europepmc", query: "", page: 1 })],

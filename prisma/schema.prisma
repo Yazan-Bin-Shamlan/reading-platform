@@ -109,6 +109,8 @@ model CatalogItem {
   linkOutOnly Boolean  @default(false)
   /// The file once fetched and cached (shared by everyone who opens it).
   contentId   String?
+  /// Higher first in catalog search (Gutenberg: how many reading lists carry it).
+  popularity  Int      @default(0)
   syncedAt    DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -118,6 +120,7 @@ model CatalogItem {
   @@unique([source, sourceId])
   @@index([language, type])
   @@index([source, syncedAt])
+  @@index([source, popularity])
 }
 
 /// Cached responses from source APIs (search results, shelves), so repeated

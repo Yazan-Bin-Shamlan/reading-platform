@@ -6,7 +6,8 @@ import { keys, storage } from "@/lib/storage";
 import { extractLater, inspectPdf, TEXT_VERSION } from "@/lib/text/extract";
 import { htmlToPages } from "@/lib/text/html";
 import { jatsToHtml } from "@/lib/text/jats";
-import { sourceFetch, SourceError } from "./http";
+import { isPublicDomainRdf, pgRdfUrl } from "./gutenberg-catalog";
+import { getText, sourceFetch, SourceError } from "./http";
 import { getRecord, saveRecord } from "./index";
 import { normalizeLicense } from "./license";
 import type { CatalogRecord, SourceId } from "./types";
@@ -195,6 +196,20 @@ async function ingestHtml(r: CatalogRecord): Promise<string> {
 }
 
 /**
+ * A few Gutenberg books are still under copyright (shared with permission);
+ * its catalog file doesn't say which, the book's RDF record does.
+ */
+async function checkGutenbergRights(id: string) {
+  const rdf = await getText(pgRdfUrl(id), "application/rdf+xml").catch(() => null);
+  // Unreachable: Gutenberg's books are public domain in the USA, bar a few hundred of 75,000.
+  if (rdf && !isPublicDomainRdf(rdf)) {
+    // Out of search from now on (see HIDDEN in searchCatalog).
+    await db.catalogItem.updateMany({ where: { source: "gutenberg", sourceId: id }, data: { popularity: -1, license: "unknown" } });
+    throw new ImportError("not-open");
+  }
+}
+
+/**
  * Adds a catalog item to someone's library, fetching and caching its file the
  * first time anyone opens it. Returns the document id.
  */
@@ -205,6 +220,7 @@ export async function importItem(userId: string, source: SourceId, sourceId: str
   if (!record.pdfUrl && !record.htmlUrl) throw new ImportError("no-file");
 
   const item = await saveRecord(record);
+  if (record.source === "gutenberg" && !item.contentId) await checkGutenbergRights(record.sourceId);
   const existing = await db.document.findFirst({ where: { userId, catalogItemId: item.id }, select: { id: true } });
   if (existing) return existing.id;
 

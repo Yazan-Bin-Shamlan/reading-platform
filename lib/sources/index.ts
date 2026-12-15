@@ -35,30 +35,37 @@ async function epmcPage(q: SearchQuery): Promise<EpmcSearch> {
   }
 }
 
-/** Synced sources (DOAB, arXiv) are searched in our own catalog. */
+let catalogLoaded = false;
+/** Whether Gutenberg's catalog file has been loaded (more than the few books saved one by one). */
+async function hasCatalog(source: SourceId) {
+  if (catalogLoaded) return true;
+  catalogLoaded = Boolean(await db.catalogItem.findFirst({ where: { source, popularity: { gt: 0 } }, select: { id: true } }));
+  return catalogLoaded;
+}
+
+/** Synced sources (DOAB, arXiv, Gutenberg) are searched in our own catalog; popularity -1 hides an item. */
 async function searchCatalog(source: SourceId, q: SearchQuery): Promise<SearchResult> {
   const term = q.query.trim();
-  const where: Prisma.CatalogItemWhereInput = {
-    source,
-    ...(q.language ? { language: q.language } : {}),
-    ...(term
-      ? {
-          OR: [
-            { title: { contains: term, mode: "insensitive" } },
-            { abstract: { contains: term, mode: "insensitive" } },
-            { subjects: { has: term } },
-            { authors: { has: term } },
-          ],
-        }
-      : {}),
-  };
-  const rows = await db.catalogItem.findMany({
-    where,
-    orderBy: { syncedAt: "desc" },
-    skip: (q.page - 1) * PER_PAGE,
-    take: PER_PAGE + 1,
+  // Words anywhere in the title, abstract, an author's or a subject's name ("dickens", "economics").
+  const like = `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const ids = await db.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "CatalogItem"
+    WHERE "source" = ${source} AND "popularity" >= 0
+      AND (${q.language ?? null}::text IS NULL OR "language"::text = ${q.language ?? null})
+      AND (${term} = '' OR "title" ILIKE ${like} OR "altTitle" ILIKE ${like} OR "abstract" ILIKE ${like}
+        OR array_to_string("authors", ' ') ILIKE ${like} OR array_to_string("subjects", ' ') ILIKE ${like})
+    ORDER BY "popularity" DESC, "syncedAt" DESC
+    OFFSET ${(q.page - 1) * PER_PAGE} LIMIT ${PER_PAGE + 1}`;
+  const rows = await db.catalogItem.findMany({ where: { id: { in: ids.slice(0, PER_PAGE).map((r) => r.id) } } });
+  const at = new Map(ids.map((r, i) => [r.id, i]));
+  rows.sort((a, b) => at.get(a.id)! - at.get(b.id)!);
+  // Gutenberg has several editions of some books: show the first (most popular) one.
+  const seen = new Set<string>();
+  const unique = rows.filter((r) => {
+    const key = `${r.title.toLowerCase().split(/[:;]/)[0].trim()}|${r.authors[0] ?? ""}`;
+    return !seen.has(key) && Boolean(seen.add(key));
   });
-  return { items: rows.slice(0, PER_PAGE).map(toRecord), total: null, more: rows.length > PER_PAGE };
+  return { items: unique.map(toRecord), total: null, more: ids.length > PER_PAGE };
 }
 
 export function toRecord(row: Prisma.CatalogItemGetPayload<object>): CatalogRecord {
@@ -88,6 +95,8 @@ export async function searchSource(source: SourceId, q: SearchQuery): Promise<Se
   switch (source) {
     case "gutenberg": {
       if (q.type === "paper") return { items: [], total: 0, more: false };
+      // Gutenberg's catalog is kept in ours (see syncGutenberg); Gutendex only until the first load.
+      if (await hasCatalog("gutenberg")) return searchCatalog("gutenberg", q);
       const url = gutendexUrl(q);
       const body = await cached(`gutendex:${url}`, SEARCH_TTL, () => getJson<Paged<GutendexBook>>(url));
       return { items: mapAll(body.results, fromGutendex), total: body.count ?? null, more: Boolean(body.next) };
