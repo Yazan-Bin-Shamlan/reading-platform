@@ -77,7 +77,7 @@ export function morePrompt(lang: DocLang, text: string, context: string) {
 }
 
 /** Bump when the key-ideas prompt changes, so cached chapters are redone. */
-export const IDEAS_VERSION = 1;
+export const IDEAS_VERSION = 2;
 
 /**
  * The useful ideas of a chapter, each with what it gives the reader and, when
@@ -94,7 +94,8 @@ export function keyIdeasPrompt(out: DocLang, title: string | null, text: string)
   - example: جملة أو جملتان منسوختان حرفيًا من نص الفصل (بلغة الكتاب الأصلية، دون تغيير أي كلمة، بحد أقصى نحو ٣٠ كلمة) توضّح الفكرة. إن لم يذكر الفصل مثالًا فاكتب "".
   - page: رقم الصفحة من علامة [p.N] التي ورد فيها المثال.
 - questions: سؤالان أو ثلاثة قصيرة يختبر بها القارئ فهمه أو يتأمل بها ما قرأ.
-التزم بما في النص، ولا تخترع أمثلة أو معلومات.`
+التزم بما في النص، ولا تخترع أمثلة أو معلومات.
+هدفك أن يخرج القارئ بالمهم من معنى الفصل، لا وصف الصفحات: لا تذكر أرقام الصفحات أو ترتيبها أو الصفحات الفارغة أو ما ليس فيه نص أو العناوين المتكررة أو أخطاء المسح الضوئي، وتجاهلها تمامًا.`
       : `You help a reader get the most value out of a book chapter. Write in clear, simple English.
 - summary: the chapter in two or three sentences.
 - ideas: the three to five most important and useful ideas. For each:
@@ -103,7 +104,8 @@ export function keyIdeasPrompt(out: DocLang, title: string | null, text: string)
   - example: one or two sentences copied word for word from the chapter (in the book's own language, not a single word changed, about 30 words at most) that show the idea. If the chapter gives no example, write "".
   - page: the page number from the [p.N] marker where the example appears.
 - questions: two or three short questions the reader can use to check their understanding or reflect.
-Stay faithful to the text; never invent examples or facts.`;
+Stay faithful to the text; never invent examples or facts.
+Your aim is what the reader should take away from the chapter's meaning, not a description of its pages: never mention page numbers, page order, empty pages or pages without text, running headers, or scanning errors. Ignore them entirely.`;
   return { system, user: `${title ? `Chapter: ${title}\n\n` : ""}${text}` };
 }
 

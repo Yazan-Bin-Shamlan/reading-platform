@@ -274,7 +274,6 @@
     "search": "Search",
     "textError": "The text of this document couldn't be loaded.",
     "preparingText": "Preparing Reading mode… This takes a few seconds for long books.",
-    "noTextOnPage": "Page {page} has no text",
     "focusOn": "Focus mode on. Move the mouse or tap to show the controls; press F to leave.",
     "exitFocus": "Leave focus mode",
     "readingMode": "Reading",

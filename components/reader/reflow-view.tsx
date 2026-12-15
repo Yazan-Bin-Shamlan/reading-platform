@@ -307,12 +307,13 @@ export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, la
               </div>
             );
           }
+          // A page without text (a blank or picture page) shows nothing: only its
+          // page marker stays, so going to that page and saving progress still work.
           if (para.kind === "empty") {
             return (
-              <p key={para.key} className="reflow-empty">
+              <div key={para.key} aria-hidden className="reflow-empty">
                 {marks}
-                {t("noTextOnPage", { page: para.segs[0].page + 1 })}
-              </p>
+              </div>
             );
           }
           return para.kind === "h" ? (

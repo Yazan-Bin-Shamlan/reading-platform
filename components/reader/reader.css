@@ -80,10 +80,9 @@
   hyphens: auto;
 }
 .reflow .reflow-empty {
-  margin: 2.5em 0;
-  font-size: 0.8em;
-  color: var(--muted-foreground);
-  text-align: center;
+  height: 0;
+  margin: 0;
+  overflow: hidden;
 }
 .reflow-loading {
   margin-bottom: 1.6em;
