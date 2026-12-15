@@ -19,7 +19,7 @@ A calm, bilingual (Arabic + English) reading platform. Upload your own PDFs or o
 ## Tech stack
 
 - **Next.js 16** (App Router, Turbopack), **TypeScript**, **Tailwind CSS 4**, **shadcn/ui** (Radix, RTL-aware)
-- **next-intl** for `/ar` and `/en` routes. Arabic is the default; the browser language picks the first visit.
+- **next-intl** for `/ar` and `/en` routes. The site always opens in Arabic (English is at `/en`, or through the language switch) and in light mode until the reader picks dark, which is remembered.
 - **Supabase** for Postgres, Auth (email link, optional Google) and file storage
 - **Prisma 7** with the `pg` driver adapter
 - **TanStack Query**, **Zustand**, **Motion**

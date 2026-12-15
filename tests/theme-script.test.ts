@@ -30,12 +30,16 @@ describe("theme script", () => {
     expect(run("theme=black")).toEqual({ classes: ["dark"], choice: "dark", scheme: "dark" });
   });
 
-  it("follows the system when nothing is saved", () => {
-    expect(run("", true).classes).toEqual(["dark"]);
-    expect(run("", false).classes).toEqual(["light"]);
+  it("opens in light mode when nothing is saved, even on a dark device", () => {
+    expect(run("", true)).toEqual({ classes: ["light"], choice: "light", scheme: "light" });
+  });
+
+  it("still follows the device when that was chosen", () => {
+    expect(run("theme=system", true).classes).toEqual(["dark"]);
+    expect(run("theme=system", false).classes).toEqual(["light"]);
   });
 
   it("ignores unknown values", () => {
-    expect(run("theme=<script>").choice).toBe("system");
+    expect(run("theme=<script>", true).choice).toBe("light");
   });
 });
