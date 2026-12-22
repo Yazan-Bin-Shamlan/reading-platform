@@ -1,6 +1,7 @@
 // Arabic Collections Online (NYU, https://aco.dlib.nyu.edu): about 17,700
 // Arabic books that NYU has researched and believes to be in the public
-// domain. Searched live through the DLTS Viewer API. The books are scans.
+// domain. Its catalog is kept in ours, read through the DLTS Viewer API (see
+// syncAco), and searched live only until it's loaded. The books are scans.
 import { MAX_UPLOAD_BYTES } from "@/lib/limits";
 import { acoFilter } from "./categories";
 import type { CatalogRecord, SearchQuery } from "./types";
@@ -33,6 +34,10 @@ export function acoUrl(q: SearchQuery) {
   if (q.category) params.append("fq", acoFilter(q.category));
   return `${BASE}?${params}`;
 }
+
+/** A stretch of the whole catalog, for keeping a copy of it. */
+export const acoListUrl = (start: number, rows: number) =>
+  `${BASE}?${new URLSearchParams({ query: "*", rows: String(rows), start: String(start), fq: "sm_collection_code:aco" })}`;
 
 /** One book by its identifier (an exact filter; a plain query matches many). */
 export const acoItemUrl = (id: string) =>
@@ -74,7 +79,7 @@ export function fromAco(d: AcoDoc): CatalogRecord | null {
     language: "ar",
     year: acoYear(d.ss_publication_date_text),
     abstract: null,
-    subjects: [...new Set(d.sm_subject_label ?? [])].slice(0, 8),
+    subjects: [...new Set(d.sm_subject_label ?? [])].slice(0, 12),
     coverUrl: d.ss_representative_image?.replace("/full/full/", "/full/!400,400/") ?? null,
     pdfUrl: pdf ?? null,
     htmlUrl: null,
@@ -84,3 +89,9 @@ export function fromAco(d: AcoDoc): CatalogRecord | null {
     sourceUrl: d.ss_uri ?? `https://sites.dlib.nyu.edu/viewer/books/${d.ss_identifier}/1`,
   };
 }
+
+/** Where loading the catalog has got to, kept in SyncState. `completedAt` stays once the first load is done. */
+export type AcoCursor = { start: number; completedAt: string | null };
+export const readAcoCursor = (cursor: string | null | undefined): AcoCursor =>
+  cursor ? { start: 0, completedAt: null, ...(JSON.parse(cursor) as Partial<AcoCursor>) } : { start: 0, completedAt: null };
+export const isAcoLoaded = (cursor: string | null | undefined) => readAcoCursor(cursor).completedAt !== null;

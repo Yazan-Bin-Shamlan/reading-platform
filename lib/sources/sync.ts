@@ -1,12 +1,14 @@
 import "server-only";
 import { gunzipSync } from "node:zlib";
 import { db } from "@/lib/db";
+import { acoListUrl, fromAco, readAcoCursor, type AcoCursor, type AcoDoc } from "./aco";
 import { ARXIV_OAI, fromArxiv } from "./arxiv";
 import { DOAB_OAI, doabHandle, fromDoab } from "./doab";
 import { PG_CATALOG_URL, readPgCatalog } from "./gutenberg-catalog";
-import { getText, sourceFetch } from "./http";
+import { getJson, getText, sourceFetch } from "./http";
 import { saveRecord } from "./index";
 import { listRecordsUrl, parseOai } from "./oai";
+import { searchTextOf } from "./search-text";
 import type { CatalogRecord } from "./types";
 
 // Daily, incremental harvesting of the catalogs that can't be searched live:
@@ -123,4 +125,61 @@ export async function syncGutenberg({ force = false } = {}) {
     update: { lastRunAt: new Date(), lastError: error },
   });
   return { source, seen, kept, done: true, error };
+}
+
+const ACO_ROWS = 200;
+const ACO_TIMEOUT_MS = 60_000;
+/** The collection rarely changes: look for new books once a month. */
+const ACO_EVERY_MS = 30 * 86_400_000;
+
+type AcoPage = { numFound?: number; docs?: AcoDoc[] };
+
+/**
+ * Copies Arabic Collections Online's catalog (about 17,700 books) into ours,
+ * a page at a time within the time budget; the next run continues from there.
+ * When ACO is down, it stops and the next run tries the same page again.
+ */
+export async function syncAco(budgetMs: number, { force = false } = {}) {
+  const source = "aco";
+  const started = Date.now();
+  let cursor: AcoCursor = readAcoCursor((await db.syncState.findUnique({ where: { source } }))?.cursor);
+  if (!force && cursor.start === 0 && cursor.completedAt && Date.now() - Date.parse(cursor.completedAt) < ACO_EVERY_MS) {
+    return { source, seen: 0, kept: 0, done: true, error: null, skipped: true };
+  }
+  let seen = 0;
+  let kept = 0;
+  let done = false;
+  let error: string | null = null;
+  const save = (lastError: string | null) => {
+    const data = { cursor: JSON.stringify(cursor), lastRunAt: new Date(), lastError };
+    return db.syncState.upsert({ where: { source }, create: { source, ...data }, update: data });
+  };
+  try {
+    do {
+      const body = await getJson<AcoPage & { response?: AcoPage }>(acoListUrl(cursor.start, ACO_ROWS), ACO_TIMEOUT_MS);
+      const { numFound = 0, docs = [] } = body.response ?? body;
+      if (!numFound || (!docs.length && cursor.start < numFound)) throw new Error(`ACO: no books at ${cursor.start} of ${numFound}`);
+      const records = docs.map(fromAco).filter((r): r is CatalogRecord => r !== null);
+      kept += await saveAco(records);
+      seen += docs.length;
+      // The API may send fewer than asked for, so go by what came.
+      const start = cursor.start + docs.length;
+      done = start >= numFound;
+      cursor = done ? { start: 0, completedAt: new Date().toISOString() } : { ...cursor, start };
+      await save(null);
+    } while (!done && Date.now() - started < budgetMs);
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+    await save(error);
+  }
+  return { source, seen, kept, done, error };
+}
+
+/** Adds new books, and makes ones saved before (when someone opened them) searchable. */
+async function saveAco(records: CatalogRecord[]) {
+  const ids = records.map((r) => r.sourceId);
+  const unsearchable = await db.catalogItem.findMany({ where: { source: "aco", sourceId: { in: ids }, searchText: null }, select: { sourceId: true } });
+  const { count } = await db.catalogItem.createMany({ data: records.map((r) => ({ ...r, searchText: searchTextOf(r) })), skipDuplicates: true });
+  for (const { sourceId } of unsearchable) await saveRecord(records.find((r) => r.sourceId === sourceId)!);
+  return count + unsearchable.length;
 }

@@ -43,7 +43,7 @@ export const CATEGORIES: Record<InterestId, Category> = {
     gutenberg: ["Conduct of life", "Success", "Self-culture", "Self-realization", "Self-control", "Happiness", "Character", "Will", "Thought and thinking"],
     gutenbergExclude: ["Children & Young Adult Reading", "Novels", "Historical Novels", "Adventure", "Romance", "Short Stories", "Humour", "Juvenile%"],
     doab: ["^VS[A-Z0-9]* ", "^Self-Help / "],
-    aco: ["*Conduct?of?life*", "*Success*", "*Self-realization*", "*Self-culture*", "*Happiness*"],
+    aco: ["*Conduct?of?life*", "Success", "Success?--*", "*Self-realization*", "*Self-culture*", "*Happiness*"],
     archive: ['"conduct of life"', "success", '"self-culture"', "self-help"],
   },
   history: {
@@ -123,6 +123,9 @@ export const GUTENBERG_EXCLUDE = ["Journals", "Sexuality & Erotica", "Sex", "Sex
 
 /** The Solr filter for an interest on Arabic Collections Online. */
 export const acoFilter = (id: InterestId) => `(${CATEGORIES[id].aco.map((p) => `sm_subject_label:${p}`).join(" OR ")})`;
+
+/** The same patterns for ACO's catalog in our database (SQL LIKE, case-sensitive as in Solr). */
+export const acoPatterns = (id: InterestId) => CATEGORIES[id].aco.map((p) => p.replace(/[%_]/g, "\\$&").replace(/\*/g, "%").replace(/\?/g, " "));
 
 /** The Internet Archive clause for an interest. */
 export const archiveFilter = (id: InterestId) => `subject:(${CATEGORIES[id].archive.join(" OR ")})`;

@@ -113,6 +113,8 @@ model CatalogItem {
   contentId   String?
   /// Higher first in catalog search (Gutenberg: how many reading lists carry it).
   popularity  Int      @default(0)
+  /// Folded title, authors and subjects, for searching Arabic (lib/sources/search-text.ts). ACO only.
+  searchText  String?
   syncedAt    DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

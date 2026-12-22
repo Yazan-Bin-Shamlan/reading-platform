@@ -1,13 +1,14 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { Prisma } from "@/lib/generated/prisma/client";
-import { acoItemUrl, acoUrl, fromAco, type AcoDoc } from "./aco";
+import { acoItemUrl, acoUrl, fromAco, isAcoLoaded, type AcoDoc } from "./aco";
 import { fromIa, iaMetadataUrl, iaSearchUrl, type IaDoc, type IaMetadata } from "./archive";
 import { epmcItemUrl, epmcSearchUrl, fromEpmc, type EpmcSearch } from "./europepmc";
 import { fromGutendex, gutendexBookUrl, gutendexUrl, type GutendexBook } from "./gutenberg";
-import { CATEGORIES, GUTENBERG_EXCLUDE } from "./categories";
+import { acoPatterns, CATEGORIES, GUTENBERG_EXCLUDE } from "./categories";
 import { cached, getJson } from "./http";
 import { fromOpenAlex, openAlexUrl, openAlexWorkUrl, type OpenAlexWork } from "./openalex";
+import { searchable, searchTextOf } from "./search-text";
 import type { CatalogRecord, SearchQuery, SearchResult, SourceId } from "./types";
 
 const SEARCH_TTL = 6 * 3600;
@@ -40,12 +41,38 @@ async function epmcPage(q: SearchQuery): Promise<EpmcSearch> {
 const ISSUE_TITLE = String.raw`\m(no\.|vol\.|volume|number)\s*[0-9ivxlc]+|magazine|supplement|journal`;
 const NOT_ISSUES = Prisma.sql`AND "title" !~* ${ISSUE_TITLE}`;
 
-let catalogLoaded = false;
-/** Whether Gutenberg's catalog file has been loaded (more than the few books saved one by one). */
-async function hasCatalog(source: SourceId) {
-  if (catalogLoaded) return true;
-  catalogLoaded = Boolean(await db.catalogItem.findFirst({ where: { source, popularity: { gt: 0 } }, select: { id: true } }));
-  return catalogLoaded;
+const loaded = new Set<SourceId>();
+/** Whether a source's whole catalog has been loaded (more than the few books saved one by one). */
+export async function hasCatalog(source: "gutenberg" | "aco") {
+  if (loaded.has(source)) return true;
+  const yes =
+    source === "aco"
+      ? isAcoLoaded((await db.syncState.findUnique({ where: { source } }))?.cursor)
+      : Boolean(await db.catalogItem.findFirst({ where: { source, popularity: { gt: 0 } }, select: { id: true } }));
+  if (yes) loaded.add(source);
+  return yes;
+}
+
+/** ACO's books in our catalog: every word typed must be there, matches in the title first. */
+async function searchAco(q: SearchQuery): Promise<SearchResult> {
+  const phrase = searchable(q.query);
+  // Only punctuation: nothing to look for.
+  if (q.query.trim() && !phrase) return { items: [], total: 0, more: false };
+  const words = phrase ? phrase.split(" ").map((w) => `%${w}%`) : [];
+  const subjects = q.category
+    ? Prisma.sql`AND EXISTS (SELECT 1 FROM unnest("subjects") s WHERE s LIKE ANY(${acoPatterns(q.category)}::text[]))`
+    : Prisma.empty;
+  // Without a search, a fixed shuffle: the catalog's own order is library by library.
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "CatalogItem"
+    WHERE "source" = 'aco' AND "popularity" >= 0 AND "searchText" IS NOT NULL
+      AND "searchText" LIKE ALL(${words}::text[]) ${subjects}
+    ORDER BY COALESCE(NULLIF(strpos("searchText", ${phrase}), 0), 100000), md5("sourceId")
+    OFFSET ${(q.page - 1) * PER_PAGE} LIMIT ${PER_PAGE + 1}`;
+  const found = await db.catalogItem.findMany({ where: { id: { in: rows.slice(0, PER_PAGE).map((r) => r.id) } } });
+  const at = new Map(rows.map((r, i) => [r.id, i]));
+  found.sort((a, b) => at.get(a.id)! - at.get(b.id)!);
+  return { items: found.map(toRecord), total: null, more: rows.length > PER_PAGE };
 }
 
 /** Synced sources (DOAB, arXiv, Gutenberg) are searched in our own catalog; popularity -1 hides an item. */
@@ -129,6 +156,7 @@ export async function searchSource(source: SourceId, q: SearchQuery): Promise<Se
     }
     case "aco": {
       if (q.type === "paper" || q.language === "en") return { items: [], total: 0, more: false };
+      if (await hasCatalog("aco")) return searchAco(q);
       const url = acoUrl(q);
       const body = await cached(`aco:${url}`, SEARCH_TTL, () => getJson<Paged<AcoDoc> & { response?: Paged<AcoDoc> }>(url));
       const r = body.response ?? body;
@@ -213,6 +241,7 @@ export async function saveRecord(r: CatalogRecord) {
     licenseUrl: r.licenseUrl,
     attribution: r.attribution,
     sourceUrl: r.sourceUrl,
+    ...(r.source === "aco" ? { searchText: searchTextOf(r) } : {}),
   };
   return db.catalogItem.upsert({
     where: { source_sourceId: { source: r.source, sourceId: r.sourceId } },

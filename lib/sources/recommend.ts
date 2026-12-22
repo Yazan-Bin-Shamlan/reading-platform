@@ -3,7 +3,8 @@ import type { InterestId } from "@/lib/interests";
 import { db } from "@/lib/db";
 import { CATEGORIES } from "./categories";
 import { cachedStale } from "./http";
-import { searchSource, toRecord } from "./index";
+import { hasCatalog, searchSource, toRecord } from "./index";
+import { isLaterVolume, withoutVolume } from "./search-text";
 import type { CatalogRecord } from "./types";
 
 const TTL = 24 * 3600;
@@ -25,17 +26,27 @@ async function english(interest: InterestId) {
   return take([...first, ...popular.items.filter((r) => !ids.has(r.sourceId))]);
 }
 
+/** The interest's Arabic books that open in Qiraa: from volume one, no periodicals. */
+async function arabic(interest: InterestId) {
+  const { items } = await searchSource("aco", { query: "", page: 1, category: interest });
+  const seen = new Set<string>();
+  return take(items).filter((r) => {
+    const key = withoutVolume(r.title);
+    return !isLaterVolume(r.title) && !r.subjects.some((s) => s.includes("Periodicals")) && !seen.has(key) && Boolean(seen.add(key));
+  });
+}
+
 /**
- * Books to suggest for an interest: Arabic ones (Arabic Collections Online,
- * cached for a day) and English ones (Gutenberg, from our own catalog), the
- * reader's language first. Only books that open in Qiraa.
+ * Books to suggest for an interest: Arabic ones (Arabic Collections Online)
+ * and English ones (Gutenberg), both from our own catalog, the reader's
+ * language first. Until ACO's catalog is loaded, its books come from its live
+ * search, cached for a day.
  */
 export async function recommend(interest: InterestId, locale: "ar" | "en"): Promise<CatalogRecord[]> {
   const [ar, en] = await Promise.all([
-    cachedStale(`recommend:aco:${interest}:v1`, TTL, async () => take((await searchSource("aco", { query: "", page: 1, category: interest })).items), {
-      fallback: [],
-      waitMs: WAIT_MS,
-    }),
+    hasCatalog("aco").then((ours) =>
+      ours ? arabic(interest) : cachedStale(`recommend:aco:${interest}:v1`, TTL, () => arabic(interest), { fallback: [], waitMs: WAIT_MS }),
+    ),
     english(interest).catch(() => []),
   ]);
   const half = PER_INTEREST / 2;
