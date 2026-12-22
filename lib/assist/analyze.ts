@@ -37,7 +37,7 @@ async function analyze(ai: AiProvider, contentId: string, page: number, userId: 
   let terms: Term[] = [];
   if (row && blocks.length && row.words > 0) {
     const paragraphs = blocks.map((b) => row.text.slice(b.s, b.e));
-    const raw = await runAi("fast", userId, (p) => p.analyzePage(pageLang(row.text), paragraphs));
+    const raw = await runAi("fast", userId, (p) => p.analyzePage(pageLang(row.text), paragraphs), { background: true });
     terms = locateTerms(row.text, blocks, raw);
   }
   const data = { model: ai.model("fast"), terms: terms as unknown as Prisma.InputJsonValue };

@@ -39,7 +39,8 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const bytes = await runAi("speech", user.id, (p) => p.speak!(text, voice));
+    // One clip at a time: the next is fetched while this one plays, and speech has the tightest per-minute limit.
+    const bytes = await runAi("speech", user.id, (p) => p.speak!(text, voice), { background: true });
     await store.write(key, bytes, "audio/wav").catch((e) => console.warn("Couldn't cache speech", e));
     return wav(bytes);
   } catch (e) {

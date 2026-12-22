@@ -291,7 +291,8 @@
     "assistPaused": "Smart Assist paused until tomorrow — reading still works.",
     "assistLimit": "Today's Smart Assist allowance is used up — reading still works.",
     "dismiss": "Dismiss",
-    "ideas": "Key ideas"
+    "ideas": "Key ideas",
+    "ideaFirst": "Before you read: the idea in short"
   },
   "notes": {
     "title": "Notes",
@@ -437,7 +438,10 @@
     "sources": "Sources:",
     "sourceGoogle": "From Google Search",
     "sourceWeb": "Written by AI from a web search. Check anything important.",
-    "sourceAi": "Written by AI from its general knowledge. Check anything important."
+    "sourceAi": "Written by AI from its general knowledge. Check anything important.",
+    "simplify": "Say it simply",
+    "simplifyHide": "Hide explanation",
+    "tryAgain": "Try again"
   },
   "review": {
     "title": "Review",

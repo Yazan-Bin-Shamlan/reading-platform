@@ -37,6 +37,7 @@ import {
 } from "@/lib/reader/annotations";
 import { fileSlug, notesToMarkdown } from "@/lib/reader/export";
 import { paint } from "@/lib/reader/paint";
+import { sectionOf } from "@/lib/reader/chapters";
 import type { ReaderPrefs } from "@/lib/reader/prefs";
 import { isProgrammaticScroll } from "@/lib/reader/scroll";
 import { stopSpeaking, useSpeaking } from "@/lib/speech";
@@ -399,6 +400,7 @@ export function Reader(props: ReaderProps) {
       start = null;
       const target = e.target as HTMLElement;
       if (!view.current?.root()?.contains(target)) return;
+      if (target.closest(".reflow-help")) return;
       const selected = !window.getSelection()?.isCollapsed;
       if (selected) return;
       if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2 && dt < 600 && (mode === "reading" || zoom <= 1)) {
@@ -435,6 +437,25 @@ export function Reader(props: ReaderProps) {
     window.addEventListener("click", onClick);
     return () => window.removeEventListener("click", onClick);
   }, [highlightAt, smart]);
+
+  // ── Help with understanding, in Reading mode ───────────────────────
+  // The part whose idea was asked for from its first page; otherwise, the one being read.
+  const [ideasAt, setIdeasAt] = useState<number | null>(null);
+  const { explainLang } = smart.settings;
+  const help = useMemo(
+    () =>
+      smart.active
+        ? {
+            explainLang,
+            startsPart: (page: number) => sectionOf(toc, page, Math.max(numPages, page + 1)).from === page,
+            onIdea: (page: number) => {
+              setIdeasAt(page);
+              setPanel("ideas");
+            },
+          }
+        : null,
+    [smart.active, explainLang, toc, numPages],
+  );
 
   // ── Search ─────────────────────────────────────────────────────────
   const [query, setQuery] = useState("");
@@ -697,6 +718,7 @@ export function Reader(props: ReaderProps) {
           lang={language}
           direction={direction}
           initial={startAt}
+          help={help}
           onPosition={onPosition}
           onRendered={onRendered}
         />
@@ -890,15 +912,19 @@ export function Reader(props: ReaderProps) {
       />
       <IdeasPanel
         open={panel === "ideas"}
-        onOpenChange={(o) => setPanel(o ? "ideas" : null)}
+        onOpenChange={(o) => {
+          setPanel(o ? "ideas" : null);
+          if (!o) setIdeasAt(null);
+        }}
         side={side}
         docId={docId}
-        page={current}
+        page={ideasAt ?? current}
         pageCount={numPages}
         toc={toc}
         bookLang={language}
         onJump={(at) => {
           setPanel(null);
+          setIdeasAt(null);
           view.current?.goTo(at.page, { start: at.start });
           setFlash(at);
           setTimeout(() => setFlash(null), 6000);

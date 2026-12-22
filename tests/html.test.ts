@@ -29,6 +29,12 @@ describe("HTML books", () => {
     ]);
   });
 
+  it("drops the printed edition's page numbers", () => {
+    expect(htmlBlocks('<body><p>how he liked<span class="pagenum">{25}</span> Netherfield</p><p><span class="x pagenum">{26}</span></p></body>').map((b) => b.text)).toEqual([
+      "how he liked Netherfield",
+    ]);
+  });
+
   it("pages by size, starts chapters on a new page and builds contents", () => {
     const { pages, toc } = htmlToPages(html, 400);
     expect(pages.length).toBeGreaterThan(2);

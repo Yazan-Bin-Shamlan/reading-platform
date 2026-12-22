@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { PROMPT_VERSION } from "@/lib/ai/prompts";
+import { PASSAGE_VERSION, PROMPT_VERSION } from "@/lib/ai/prompts";
 import { getProvider } from "@/lib/ai/provider";
 import { AiBusyError } from "@/lib/ai/limits";
 import { AiPausedError, AiUnavailableError, AiUserLimitError, runAi } from "@/lib/ai/quota";
@@ -35,10 +35,11 @@ export async function POST(req: NextRequest) {
   if (!ai) return NextResponse.json({ status: "unavailable" }, { status: 503 });
 
   const lang = pageLang(`${text} ${context}`);
-  const tier = kind === "lookup" ? "fast" : "smart";
+  // Passages are asked for often (a button under each paragraph): the fast model has far more free quota.
+  const tier = kind === "more" ? "smart" : "fast";
   const model = ai.model(tier);
   const key = createHash("sha256")
-    .update([kind, model, PROMPT_VERSION, lang, text, kind === "paragraph" ? "" : context].join("\u0000"))
+    .update([kind, model, kind === "paragraph" ? `passage-${PASSAGE_VERSION}` : PROMPT_VERSION, lang, text, kind === "paragraph" ? "" : context].join("\u0000"))
     .digest("hex");
   const hit = await db.explainCache.findUnique({ where: { key } });
   if (hit) return NextResponse.json({ status: "ok", result: hit.response });

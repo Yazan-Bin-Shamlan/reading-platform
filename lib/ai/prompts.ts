@@ -58,12 +58,17 @@ export function lookupPrompt(lang: DocLang, text: string, context: string) {
   return { system, user: `Selected: "${text}"\n\n[1] ${context}` };
 }
 
-/** "Explain this paragraph". */
+/** Bump when the passage prompt changes, so cached explanations are redone. */
+export const PASSAGE_VERSION = 2;
+
+/** "Explain this paragraph" and «بسّطها لي»: for a reader who didn't follow it. */
 export function paragraphPrompt(lang: DocLang, text: string) {
   const system =
     lang === "ar"
-      ? "اشرح هذا المقطع لقارئ عربي بعربية معاصرة بسيطة في summaryAr، وبإنجليزية سهلة في summary. لا تضف معلومات من خارج النص."
-      : "Explain this passage for a native Arabic speaker who is learning English: easy English in summary, simple Modern Standard Arabic in summaryAr. Stay faithful to the text; add nothing it doesn't say.";
+      ? `قرأ القارئ هذا المقطع ولم يفهمه. قل له ماذا يعني كأنك تشرحه لصديق: جمل قصيرة وكلمات يومية، والفكرة الأساسية أولًا، وأي مصطلح لا بد منه اشرحه بكلمات قليلة.
+اكتب بعربية معاصرة بسيطة في summaryAr، وبإنجليزية سهلة في summary، من جملتين إلى أربع لكل منهما، واجعل points فارغة. لا تصف المقطع («يتحدث المقطع عن…») ولا تضف معلومات من خارجه.`
+      : `A native Arabic speaker who is learning English read this passage and didn't follow it. Tell them what it means, as you would a friend: short sentences, everyday words, the main point first; if a technical term is unavoidable, say what it means in a few words.
+Write very easy English (CEFR A2) in summary and simple Modern Standard Arabic in summaryAr, two to four sentences each; leave points empty. Don't describe the passage ("this passage talks about…"), and add nothing it doesn't say.`;
   return { system, user: text };
 }
 
@@ -77,7 +82,7 @@ export function morePrompt(lang: DocLang, text: string, context: string) {
 }
 
 /** Bump when the key-ideas prompt changes, so cached chapters are redone. */
-export const IDEAS_VERSION = 2;
+export const IDEAS_VERSION = 3;
 
 /**
  * The useful ideas of a chapter, each with what it gives the reader and, when
@@ -87,24 +92,24 @@ export function keyIdeasPrompt(out: DocLang, title: string | null, text: string)
   const system =
     out === "ar"
       ? `أنت تساعد قارئًا على الخروج بأكبر فائدة من فصل في كتاب. اكتب بعربية معاصرة واضحة وبسيطة.
-- summary: خلاصة الفصل في جملتين أو ثلاث.
+- summary: خلاصة الفصل لمن لم يقرأه بعد: جملتان إلى أربع، كل جملة قصيرة وفيها فكرة واحدة وبكلمات يومية.
 - ideas: من ثلاث إلى خمس أهم أفكار الفصل وأنفعها. لكل فكرة:
   - title: الفكرة في عبارة قصيرة.
   - benefit: الفائدة العملية للقارئ: لماذا تهمه وكيف يطبقها في حياته أو عمله، بمثال تطبيقي مختصر إن أمكن.
   - example: جملة أو جملتان منسوختان حرفيًا من نص الفصل (بلغة الكتاب الأصلية، دون تغيير أي كلمة، بحد أقصى نحو ٣٠ كلمة) توضّح الفكرة. إن لم يذكر الفصل مثالًا فاكتب "".
   - page: رقم الصفحة من علامة [p.N] التي ورد فيها المثال.
 - questions: سؤالان أو ثلاثة قصيرة يختبر بها القارئ فهمه أو يتأمل بها ما قرأ.
-التزم بما في النص، ولا تخترع أمثلة أو معلومات.
+التزم بما في النص، ولا تخترع أمثلة أو معلومات. اكتب أسماء الأشخاص كما يسميهم النص، ولا تعطِ أحدًا اسم عائلة لم يذكره النص له.
 هدفك أن يخرج القارئ بالمهم من معنى الفصل، لا وصف الصفحات: لا تذكر أرقام الصفحات أو ترتيبها أو الصفحات الفارغة أو ما ليس فيه نص أو العناوين المتكررة أو أخطاء المسح الضوئي، وتجاهلها تمامًا.`
       : `You help a reader get the most value out of a book chapter. Write in clear, simple English.
-- summary: the chapter in two or three sentences.
+- summary: the chapter for someone who hasn't read it yet: two to four short sentences, one idea each, in everyday words.
 - ideas: the three to five most important and useful ideas. For each:
   - title: the idea in a short phrase.
   - benefit: what the reader gains from it: why it matters and how to apply it in their own life or work, with a brief practical example where it helps.
   - example: one or two sentences copied word for word from the chapter (in the book's own language, not a single word changed, about 30 words at most) that show the idea. If the chapter gives no example, write "".
   - page: the page number from the [p.N] marker where the example appears.
 - questions: two or three short questions the reader can use to check their understanding or reflect.
-Stay faithful to the text; never invent examples or facts.
+Stay faithful to the text; never invent examples or facts. Name people as the text does, and never give someone a surname the text doesn't.
 Your aim is what the reader should take away from the chapter's meaning, not a description of its pages: never mention page numbers, page order, empty pages or pages without text, running headers, or scanning errors. Ignore them entirely.`;
   return { system, user: `${title ? `Chapter: ${title}\n\n` : ""}${text}` };
 }

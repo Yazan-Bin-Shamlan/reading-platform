@@ -120,7 +120,7 @@ export function createGemini(apiKey: string): AiProvider {
       return moreSchema.parse(await json("smart", morePrompt(lang, text, context), moreJsonSchema));
     },
     async explainParagraph(lang, text) {
-      return paragraphSchema.parse(await json("smart", paragraphPrompt(lang, text), paragraphJsonSchema));
+      return paragraphSchema.parse(await json("fast", paragraphPrompt(lang, text), paragraphJsonSchema));
     },
     async keyIdeas(out, title, text) {
       // A whole chapter: the fast model, which allows the time a long input

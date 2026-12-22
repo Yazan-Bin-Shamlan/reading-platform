@@ -62,11 +62,11 @@ function Problem({ status, until }: { status: string; until?: string }) {
   return <p className="text-sm text-muted-foreground">{t(`problem.${key}`, { time })}</p>;
 }
 
-function Section({ label, children, ar }: { label?: string; children: React.ReactNode; ar?: boolean }) {
+function Section({ label, children, ar, large }: { label?: string; children: React.ReactNode; ar?: boolean; large?: boolean }) {
   return (
     <div className="flex flex-col gap-0.5">
       {label && <span className="text-[0.7rem] font-medium tracking-wide text-muted-foreground uppercase">{label}</span>}
-      <p dir={ar ? "rtl" : "auto"} lang={ar ? "ar" : undefined} className={cn("text-sm leading-relaxed", ar && "font-[family-name:var(--stack-ui)]")}>
+      <p dir={ar ? "rtl" : "auto"} lang={ar ? "ar" : undefined} className={cn(large ? "text-base leading-loose" : "text-sm leading-relaxed", ar && "font-[family-name:var(--stack-ui)]")}>
         {children}
       </p>
     </div>
@@ -328,23 +328,35 @@ function LookupBody({
   );
 }
 
-function ParagraphBody({ docId, text, explainLang }: { docId: string; text: string; explainLang: ExplainLang }) {
+/** A passage in simple words; `inline` is the roomier version shown under a paragraph. */
+export function ParagraphBody({ docId, text, explainLang, inline }: { docId: string; text: string; explainLang: ExplainLang; inline?: boolean }) {
   const t = useTranslations("assist");
+  const arFirst = useLocale() === "ar";
   const q = useExplain<ParagraphExplanation>(docId, "paragraph", text, "");
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="flex items-center gap-1.5 text-sm font-medium">
-        <Sparkles aria-hidden className="size-4 text-brand" />
-        {t("paragraphTitle")}
-      </p>
+      {!inline && (
+        <p className="flex items-center gap-1.5 text-sm font-medium">
+          <Sparkles aria-hidden className="size-4 text-brand" />
+          {t("paragraphTitle")}
+        </p>
+      )}
       {q.isLoading ? (
         <Shimmer lines={5} />
       ) : q.data?.status !== "ok" || !q.data.result ? (
-        <Problem status={q.data?.status ?? "error"} until={q.data?.until} />
+        <>
+          <Problem status={q.data?.status ?? "error"} until={q.data?.until} />
+          {inline && q.data?.status !== "off" && q.data?.status !== "unavailable" && (
+            <Button variant="outline" size="sm" className="self-start" disabled={q.isFetching} onClick={() => q.refetch()}>
+              {t("tryAgain")}
+            </Button>
+          )}
+        </>
       ) : (
         <>
-          {explainLang !== "ar" && <Section>{q.data.result.summary}</Section>}
-          {explainLang !== "en" && <Section ar>{q.data.result.summaryAr}</Section>}
+          {arFirst && explainLang !== "en" && <Section ar large={inline}>{q.data.result.summaryAr}</Section>}
+          {explainLang !== "ar" && <Section large={inline}>{q.data.result.summary}</Section>}
+          {!arFirst && explainLang !== "en" && <Section ar large={inline}>{q.data.result.summaryAr}</Section>}
           {q.data.result.points.length > 0 && (
             <ul className="list-disc ps-5 text-sm text-muted-foreground">
               {q.data.result.points.map((p) => (

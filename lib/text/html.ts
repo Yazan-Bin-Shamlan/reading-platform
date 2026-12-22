@@ -8,6 +8,8 @@ import type { Block } from "./reflow";
 export type HtmlPage = { text: string; blocks: Block[]; words: number };
 
 const SKIP = new Set(["script", "style", "head", "nav", "img", "svg", "figure", "audio", "video", "object", "iframe", "button", "form"]);
+/** The printed edition's page numbers, which Gutenberg puts in the middle of sentences. */
+const PAGE_NUMBERS = ".pagenum, .pageno, .page-number, .pagenumber";
 const HEADING = /^h[1-4]$/;
 const PARAGRAPH = new Set(["p", "li", "dd", "dt", "pre", "blockquote", "figcaption", "caption", "address"]);
 const BLOCKISH = new Set([...PARAGRAPH, "div", "section", "article", "header", "footer", "main", "ul", "ol", "dl", "table", "tbody", "thead", "tr", "td", "th", "body", "html"]);
@@ -21,6 +23,7 @@ type Item = { k: "p" | "h"; text: string; level: number };
 export function htmlBlocks(html: string): Item[] {
   const root = parse(html, { blockTextElements: { script: false, style: false, pre: true } });
   const body = root.querySelector("body") ?? root;
+  for (const el of root.querySelectorAll(PAGE_NUMBERS)) el.remove();
   const out: Item[] = [];
   const walk = (node: Node) => {
     if (node.nodeType !== NodeType.ELEMENT_NODE) return;

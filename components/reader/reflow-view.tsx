@@ -1,61 +1,36 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, RotateCcw } from "lucide-react";
+import { Lightbulb, Loader2, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Fragment, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { usePageText, type PageData } from "@/hooks/use-page-text";
+import type { ExplainLang } from "@/lib/assist/filter";
+import { usePageText } from "@/hooks/use-page-text";
 import { marginPx, readingFont, type ReaderPrefs } from "@/lib/reader/prefs";
+import { paragraphs, paraText, worthExplaining } from "@/lib/reader/paragraphs";
 import { stripMarks, toOriginal, toShown } from "@/lib/text/tashkeel";
 import { isProgrammaticScroll, scrollWindowTo, TOP_INSET } from "@/lib/reader/scroll";
 import { cn } from "@/lib/utils";
+import { SimpleExplanation } from "./simple-explanation";
 import type { Anchor, ViewProps } from "./types";
 
 const BEFORE = 1;
 const AFTER = 4;
 const GROW = 4;
 const MAX_MOUNTED = 24;
-const TERMINAL = /[.!?؟…:;"”»)\]'’؛]$/;
 
 type Props = ViewProps & {
   pageCount: number;
   prefs: ReaderPrefs;
   lang: "ar" | "en" | null;
   direction: "rtl" | "ltr" | "mixed" | null;
+  /** What helps understanding: explanations under paragraphs, and a chapter's idea before it. Null when Smart Assist is off. */
+  help: { explainLang: ExplainLang; startsPart: (page: number) => boolean; onIdea: (page: number) => void } | null;
 };
 
-type Seg = { page: number; s: number; text: string; mark: boolean };
-type Para = { key: string; kind: "p" | "h" | "empty" | "loading"; segs: Seg[] };
-
-/** Paragraphs for the mounted pages, joining one that runs on across a page break. */
-function paragraphs(lo: number, hi: number, pages: ReadonlyMap<number, PageData>): Para[] {
-  const out: Para[] = [];
-  for (let p = lo; p <= hi; p++) {
-    const data = pages.get(p);
-    const mark: Seg = { page: p, s: 0, text: "", mark: true };
-    if (!data) {
-      out.push({ key: `l${p}`, kind: "loading", segs: [mark] });
-      continue;
-    }
-    if (!data.blocks.length) {
-      out.push({ key: `e${p}`, kind: "empty", segs: [mark] });
-      continue;
-    }
-    data.blocks.forEach((b, j) => {
-      const seg: Seg = { page: p, s: b.s, text: data.text.slice(b.s, b.e), mark: j === 0 };
-      const prev = out.at(-1);
-      const continues =
-        j === 0 && b.k === "p" && prev?.kind === "p" && !TERMINAL.test(prev.segs.at(-1)!.text.trimEnd());
-      if (continues) prev!.segs.push(seg);
-      else out.push({ key: `${p}-${j}`, kind: b.k, segs: [seg] });
-    });
-  }
-  return out;
-}
-
 /** Reading mode: the document's text, reflowed and typeset with the reader's settings. */
-export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, lang, direction, initial, ref, onPosition, onRendered }: Props) {
+export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, lang, direction, help, initial, ref, onPosition, onRendered }: Props) {
   const t = useTranslations("reader");
   const qc = useQueryClient();
   const n = Math.max(1, pageCount);
@@ -116,19 +91,45 @@ export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, la
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-anchor whenever layout inputs change
   }, [win, pages, prefs, restore, onRendered]);
 
+  // Opening an explanation makes its page taller: the text on screen stays put,
+  // and the place is measured again. One above the screen pushes the text back up.
+  const [explained, setExplained] = useState<ReadonlySet<string>>(new Set());
+  const helpHeights = useRef(new Map<Element, number>());
+  const trackRef = useRef<() => void>(() => {});
+  const keepPlace = useCallback(() => {
+    const seen = new Map<Element, number>();
+    let changed = false;
+    let above = 0;
+    root.current?.querySelectorAll("[data-explain]").forEach((el) => {
+      const { top, height } = el.getBoundingClientRect();
+      const before = helpHeights.current.get(el);
+      seen.set(el, height);
+      if (before === undefined || Math.abs(before - height) < 1) return;
+      changed = true;
+      if (top + before < TOP_INSET) above += height - before;
+    });
+    helpHeights.current = seen;
+    if (!changed) return false;
+    if (above) scrollWindowTo(window.scrollY + above);
+    trackRef.current();
+    return true;
+  }, []);
+
   // Web fonts arriving late also reflow the text.
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => !isProgrammaticScroll() && restore());
+    const ro = new ResizeObserver(() => {
+      if (!keepPlace() && !isProgrammaticScroll()) restore();
+    });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [restore]);
+  }, [restore, keepPlace]);
 
   // ── Scroll: track the place, load more text near the edges ─────────
   useEffect(() => {
     let frame = 0;
-    const update = () => {
+    const update = (measured = false) => {
       frame = 0;
       const el = root.current;
       if (!el) return;
@@ -141,7 +142,7 @@ export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, la
       }
       const box = pageBox(page);
       const offset = box ? Math.min(1, Math.max(0, (y - box.top) / box.height)) : 0;
-      if (!isProgrammaticScroll()) anchor.current = { page, offset };
+      if (measured || !isProgrammaticScroll()) anchor.current = { page, offset };
       const atEnd = hi === n - 1 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4;
       onPositionRef.current({
         pageIndex: page,
@@ -163,9 +164,10 @@ export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, la
       }
       if (next.lo !== lo || next.hi !== hi) setWin(next);
     };
-    const onScroll = () => (frame ||= requestAnimationFrame(update));
+    const onScroll = () => (frame ||= requestAnimationFrame(() => update()));
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    trackRef.current = () => update(true);
     update();
     return () => {
       cancelAnimationFrame(frame);
@@ -282,7 +284,8 @@ export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, la
           fontSize: lang === "ar" ? Math.round(prefs.size * 1.12) : prefs.size,
           lineHeight: lang === "ar" ? Math.min(2.4, prefs.lineHeight + 0.2) : prefs.lineHeight,
           maxWidth: `calc(${prefs.width}em + ${marginPx[prefs.margin] * 2}px)`,
-          paddingInline: marginPx[prefs.margin],
+          // Wide margins chosen on a computer would leave a phone two words a line.
+          paddingInline: `min(${marginPx[prefs.margin]}px, 6vw)`,
         }}
       >
         {paras.map((para) => {
@@ -316,14 +319,35 @@ export const ReflowView = memo(function ReflowView({ docId, pageCount, prefs, la
               </div>
             );
           }
-          return para.kind === "h" ? (
-            <h2 key={para.key} dir={paraDir}>
-              {marks}
-            </h2>
-          ) : (
-            <p key={para.key} dir={paraDir}>
-              {marks}
-            </p>
+          const first = para.segs[0];
+          return (
+            <Fragment key={para.key}>
+              {help && first.mark && help.startsPart(first.page) && (
+                // Going to the chapter's page lands here, above its text.
+                <div data-page-mark={first.page} className="reflow-help">
+                  <Button variant="outline" size="sm" onClick={() => help.onIdea(first.page)}>
+                    <Lightbulb aria-hidden className="text-brand" />
+                    {t("ideaFirst")}
+                  </Button>
+                </div>
+              )}
+              {para.kind === "h" ? <h2 dir={paraDir}>{marks}</h2> : <p dir={paraDir}>{marks}</p>}
+              {help && worthExplaining(para) && (
+                <SimpleExplanation
+                  docId={docId}
+                  text={paraText(para)}
+                  explainLang={help.explainLang}
+                  open={explained.has(para.key)}
+                  onToggle={() =>
+                    setExplained((was) => {
+                      const now = new Set(was);
+                      if (!now.delete(para.key)) now.add(para.key);
+                      return now;
+                    })
+                  }
+                />
+              )}
+            </Fragment>
           );
         })}
       </div>

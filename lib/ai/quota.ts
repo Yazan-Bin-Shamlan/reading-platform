@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { AiBusyError, AiQuotaError, nextReset, quotaDay } from "./limits";
+import { queued, sleep } from "./queue";
 import { getProvider, type AiProvider, type Tier } from "./provider";
 
 // Free-tier quotas belong to the whole project (one API key), so they're
@@ -62,30 +63,17 @@ async function count(model: string, userId: string) {
   ]);
 }
 
-// One request at a time per model and server instance, spaced out for
-// per-minute limits (which Google counts per model). Reading aloud has its own
-// queue, so it never waits behind Smart Assist's page analysis.
-const queues = new Map<string, { chain: Promise<unknown>; lastStart: number }>();
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-function queued<T>(model: string, spacing: number, fn: () => Promise<T>): Promise<T> {
-  const q = queues.get(model) ?? { chain: Promise.resolve(), lastStart: 0 };
-  queues.set(model, q);
-  const run = q.chain.then(async () => {
-    const wait = q.lastStart + spacing - Date.now();
-    if (wait > 0) await sleep(wait);
-    q.lastStart = Date.now();
-    return fn();
-  });
-  q.chain = run.catch(() => {});
-  return run;
-}
-
 /**
  * Runs one AI call within the quotas: checks the pause and caps, queues it,
- * retries per-minute limits with backoff, and pauses on a daily limit.
+ * retries per-minute limits with backoff, and pauses on a daily limit. What a
+ * reader asked for goes ahead of `background` work (marking the pages around them).
  */
-export async function runAi<T>(tier: Tier, userId: string, call: (ai: AiProvider) => Promise<T>): Promise<T> {
+export async function runAi<T>(
+  tier: Tier,
+  userId: string,
+  call: (ai: AiProvider) => Promise<T>,
+  { background = false }: { background?: boolean } = {},
+): Promise<T> {
   const ai = await getProvider();
   if (!ai) throw new AiUnavailableError();
   const model = ai.model(tier);
@@ -103,7 +91,7 @@ export async function runAi<T>(tier: Tier, userId: string, call: (ai: AiProvider
   for (let attempt = 0; ; attempt++) {
     try {
       await count(model, userId);
-      return await queued(model, spacing, () => call(ai));
+      return await queued(model, { spacing, background }, () => call(ai));
     } catch (e) {
       // Per-minute limits and a busy model: back off and try again.
       if (e instanceof AiBusyError) {
